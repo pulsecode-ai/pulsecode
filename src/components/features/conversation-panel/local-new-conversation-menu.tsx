@@ -122,8 +122,16 @@ export function LocalNewConversationMenu({
 
   const launch = (workingDir?: string) => {
     if (isCreating || (workingDir && workspaceActionsDisabled)) return;
+    // The sidebar "new conversation" entries require a real folder. On an
+    // isolated (Docker-only) backend the workspace is server-managed, so the
+    // launch proceeds with no host dir; otherwise `requireWorkspace` makes the
+    // create pipeline refuse the managed `<base>/<hex>` fallback.
     createConversation(
-      { workingDir, entryPoint: "sidebar_local_menu" },
+      {
+        workingDir,
+        requireWorkspace: !isolated,
+        entryPoint: "sidebar_local_menu",
+      },
       {
         onSuccess: (data) => {
           setOpen(false);
@@ -215,29 +223,38 @@ export function LocalNewConversationMenu({
               {workspacesUnsupportedMessage}
             </p>
           )}
+          {!isolated &&
+            workspaces.length === 0 &&
+            !workspacesUnsupportedMessage && (
+              <p
+                role="status"
+                data-testid="workspace-required-hint"
+                className="px-3 py-2 text-xs text-text-secondary"
+              >
+                {t(I18nKey.HOME$WORKSPACE_REQUIRED)}
+              </p>
+            )}
           <ul
             className={cn(
               "new-conversation-menu-height overflow-y-auto sm:max-h-70",
               dropdownMenuListClassName,
             )}
           >
-            <li>
-              <button
-                type="button"
-                disabled={isCreating}
-                data-testid="launch-no-workspace"
-                onClick={() => launch()}
-                className={itemClass}
-              >
-                <span className="text-muted">
-                  {t(
-                    isolated
-                      ? I18nKey.HOME$ISOLATED_WORKSPACE_NEW
-                      : I18nKey.HOME$NO_WORKSPACE_OPTION,
-                  )}
-                </span>
-              </button>
-            </li>
+            {isolated && (
+              <li>
+                <button
+                  type="button"
+                  disabled={isCreating}
+                  data-testid="launch-isolated-workspace"
+                  onClick={() => launch()}
+                  className={itemClass}
+                >
+                  <span className="text-muted">
+                    {t(I18nKey.HOME$ISOLATED_WORKSPACE_NEW)}
+                  </span>
+                </button>
+              </li>
+            )}
             {workspaces.map((w) => (
               <li key={w.id}>
                 <button
@@ -292,7 +309,17 @@ export function LocalNewConversationMenu({
       <FolderBrowserModal
         isOpen={browserOpen}
         onClose={() => setBrowserOpen(false)}
-        onAdd={(items) => addWorkspaces(items)}
+        onAdd={(items) => {
+          // Register the chosen folder in workspaces.json, then immediately
+          // start a conversation in it — picking a real folder *is* the create
+          // trigger, so the user never lands in a generated `<hex>` directory.
+          const lastAdded = items[items.length - 1];
+          addWorkspaces(items, {
+            onSuccess: () => {
+              if (lastAdded) launch(lastAdded.path);
+            },
+          });
+        }}
         onAddParent={(items) => addWorkspaceParents(items)}
       />
 

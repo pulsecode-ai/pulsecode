@@ -131,11 +131,34 @@ describe("LocalNewConversationMenu", () => {
       "HOME$ISOLATED_WORKSPACE_NOTICE",
     );
     expect(screen.getByTestId("add-workspaces-button")).toBeDisabled();
-    expect(screen.getByTestId("launch-no-workspace")).toBeEnabled();
+    expect(screen.getByTestId("launch-isolated-workspace")).toBeEnabled();
     expect(screen.getByTestId("launch-workspace")).toHaveAttribute(
       "data-workspace-path",
       "/home/user/project",
     );
+  });
+
+  it("requires a real workspace instead of offering a managed default", async () => {
+    // Arrange — a non-isolated backend with no saved workspace.
+    renderMenu();
+    const createSpy = vi.spyOn(
+      AgentServerConversationService,
+      "createConversation",
+    );
+    const user = userEvent.setup();
+
+    // Act
+    await user.click(screen.getByTestId("new-conversation-button"));
+
+    // Assert — the old "No workspace" launch entry is gone; the menu explains
+    // that a folder must be chosen and never creates a conversation itself.
+    expect(
+      screen.queryByTestId("launch-no-workspace"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("workspace-required-hint")).toHaveTextContent(
+      "HOME$WORKSPACE_REQUIRED",
+    );
+    expect(createSpy).not.toHaveBeenCalled();
   });
 
   beforeEach(() => {
@@ -252,11 +275,10 @@ describe("LocalNewConversationMenu", () => {
 
     // Act
     await user.click(screen.getByTestId("new-conversation-button"));
-    await user.click(screen.getByTestId("launch-no-workspace"));
+    await user.click(screen.getByTestId("launch-workspace"));
 
     // Assert
     await waitFor(() => {
-      expect(screen.getByTestId("launch-no-workspace")).toBeDisabled();
       expect(screen.getByTestId("launch-workspace")).toBeDisabled();
     });
   });
@@ -283,19 +305,28 @@ describe("LocalNewConversationMenu", () => {
     const createSpy = vi
       .spyOn(AgentServerConversationService, "createConversation")
       .mockRejectedValue(new Error("create failed"));
-    renderMenu({ navigate });
+    renderMenu({
+      workspaces: [
+        {
+          id: "/workspace/project/repo1",
+          name: "repo1",
+          path: "/workspace/project/repo1",
+        },
+      ],
+      navigate,
+    });
     const user = userEvent.setup();
 
     // Act
     await user.click(screen.getByTestId("new-conversation-button"));
-    await user.click(screen.getByTestId("launch-no-workspace"));
+    await user.click(screen.getByTestId("launch-workspace"));
 
     // Assert
     await waitFor(() => {
       expect(createSpy).toHaveBeenCalledTimes(1);
     });
     await waitFor(() => {
-      expect(screen.getByTestId("launch-no-workspace")).not.toBeDisabled();
+      expect(screen.getByTestId("launch-workspace")).not.toBeDisabled();
     });
     expect(navigate).not.toHaveBeenCalled();
     expect(screen.getByTestId("new-conversation-popover")).toBeInTheDocument();
