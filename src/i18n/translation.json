@@ -17099,6 +17099,24 @@
     "ca": "Sense espai de treball",
     "id": "Tidak ada ruang kerja"
   },
+  "HOME$WORKSPACE_REQUIRED": {
+    "en": "Please choose a working directory first",
+    "ja": "先に作業ディレクトリを選択してください",
+    "zh-CN": "请先选择工作目录",
+    "zh-TW": "請先選擇工作目錄",
+    "ko-KR": "먼저 작업 디렉터리를 선택하세요",
+    "no": "Velg en arbeidskatalog først",
+    "it": "Seleziona prima una cartella di lavoro",
+    "pt": "Selecione primeiro uma pasta de trabalho",
+    "es": "Selecciona primero una carpeta de trabajo",
+    "ar": "يرجى اختيار دليل عمل أولاً",
+    "fr": "Veuillez d'abord choisir un répertoire de travail",
+    "tr": "Lütfen önce bir çalışma dizini seçin",
+    "de": "Bitte wählen Sie zuerst ein Arbeitsverzeichnis aus",
+    "uk": "Спочатку виберіть робочу теку",
+    "ca": "Primer selecciona un directori de treball",
+    "id": "Silakan pilih direktori kerja terlebih dahulu"
+  },
   "HOME$WORKSPACE_PLACEHOLDER": {
     "en": "Select a workspace",
     "ja": "ワークスペースを選択",

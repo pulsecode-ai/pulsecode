@@ -12,6 +12,7 @@ import {
 import {
   buildConversationWorkingDirForBackend,
   getWorkspaceRootForBackend,
+  hasExplicitWorkingDir,
 } from "./agent-server-config";
 import { resolveAbsoluteAgentServerPath } from "./agent-server-home";
 
@@ -58,6 +59,20 @@ export async function resolveNewConversationWorkspace(options: {
   selectedRepository?: string | null;
   parentConversationId?: string;
   inContainer?: boolean;
+  /**
+   * Whether the caller requires an explicit, user-chosen working directory.
+   *
+   * New-conversation entry points set this so a start never falls through to
+   * the managed `<base>/<hex>` default (see `buildConversationWorkingDirForBackend`),
+   * which is how an empty `.../workspaces/<hex>` folder used to appear on disk
+   * when the user had not picked a real folder. Internal flows (child
+   * conversations, automation setup, onboarding) leave it unset and keep the
+   * managed default.
+   *
+   * Ignored for isolated (Docker-only) servers, whose workspace is the
+   * server-managed `/workspace`, and for in-container conversations.
+   */
+  requireWorkspace?: boolean;
 }) {
   const clientOptions = getAgentServerClientOptions();
   const info = await getConversationServerInfo(clientOptions);
@@ -78,6 +93,18 @@ export async function resolveNewConversationWorkspace(options: {
       isolated: true,
       runtimeSelectable: false,
     };
+  }
+  // Cut the silent `<base>/<hex>` fallback for the flows that demand a real
+  // folder: an unset/blank dir with no parent to inherit from must fail loudly
+  // instead of silently creating the managed default. A container carries its
+  // own workspace, so it is exempt from the requirement.
+  if (
+    options.requireWorkspace &&
+    !hasExplicitWorkingDir(options.workingDir) &&
+    !options.parentConversationId &&
+    !options.inContainer
+  ) {
+    throw new Error(i18n.t(I18nKey.HOME$WORKSPACE_REQUIRED));
   }
   // @spec WUP-001 — Resolve relative local defaults against the backend home.
   const base =

@@ -43,6 +43,10 @@ export interface CreateConversationVariables {
   plugins?: PluginSpec[];
   workingDir?: string;
   workspaceMode?: WorkspaceMode;
+  // Local only: refuse to create without an explicit working directory instead
+  // of silently falling back to the managed `<base>/<hex>` default. Set by the
+  // new-conversation entry points that must make the user pick a real folder.
+  requireWorkspace?: boolean;
   // Cloud only: start inside this existing sandbox instead of provisioning
   // one (the sidebar's "New Conversation in Sandbox"). Local backends have no
   // sandboxes, and the local launch path ignores it.
@@ -116,6 +120,7 @@ export const useCreateConversation = ({
         repository,
         workingDir,
         workspaceMode,
+        requireWorkspace,
         parentConversationId,
         agentType,
         agentProfileId,
@@ -153,6 +158,7 @@ export const useCreateConversation = ({
             : null,
           workingDirOverride: workingDir,
           workspaceMode,
+          requireWorkspace,
           parentConversationId,
           agentType,
           ...(llmProfile ? { llmProfile } : {}),

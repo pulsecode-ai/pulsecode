@@ -181,6 +181,41 @@ describe("conversation runtime boundaries", () => {
     });
   });
 
+  it("requires an explicit workspace when the caller demands one on a host backend", async () => {
+    isolated = false;
+    await expect(
+      resolveNewConversationWorkspace({
+        conversationId: cid,
+        requireWorkspace: true,
+      }),
+    ).rejects.toThrow(i18n.t(I18nKey.HOME$WORKSPACE_REQUIRED));
+    // The managed `<base>/<hex>` default is never built, so no host home is
+    // even looked up — the create refuses before touching the filesystem.
+    expect(paths).toEqual(["/server_info"]);
+  });
+
+  it("resolves the explicit workspace when one is chosen on a host backend", async () => {
+    isolated = false;
+    expect(
+      await resolveNewConversationWorkspace({
+        conversationId: cid,
+        workingDir: "/home/user/project",
+        requireWorkspace: true,
+      }),
+    ).toMatchObject({ workingDir: "/home/user/project", isolated: false });
+  });
+
+  it("ignores the workspace requirement on an isolated backend", async () => {
+    // `isolated` defaults to true here: the container owns `/workspace`, so a
+    // demand for a host folder must not block creation.
+    expect(
+      await resolveNewConversationWorkspace({
+        conversationId: cid,
+        requireWorkspace: true,
+      }),
+    ).toMatchObject({ workingDir: "/workspace", isolated: true });
+  });
+
   it("routes plan downloads and runtime bash to the same conversation", async () => {
     expect(await AgentServerConversationService.readConversationFile(cid)).toBe(
       "plan contents",

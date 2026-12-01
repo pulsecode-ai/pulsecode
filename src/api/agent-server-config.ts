@@ -200,6 +200,23 @@ export function getAgentServerWorkingDir(): string {
   return DEFAULT_WORKING_DIR;
 }
 
+/**
+ * Whether the caller supplied an explicit, user-chosen working directory.
+ *
+ * This is the decision input for the "must pick a real folder" policy: a create
+ * request that opts into `requireWorkspace` is only allowed through when this
+ * returns `true`. An empty/whitespace value is treated as "not chosen" so the
+ * request cannot silently fall back to the managed `<base>/<hex>` directory
+ * (which is what produced the empty `.../workspaces/<hex>` folder on disk).
+ *
+ * The `DEFAULT_WORKING_DIR` constant and the `build*WorkingDir` helpers are
+ * intentionally kept for legitimate internal flows (child conversations,
+ * automation setup, onboarding) that still use the backend-managed default.
+ */
+export function hasExplicitWorkingDir(workingDir?: string | null): boolean {
+  return typeof workingDir === "string" && workingDir.trim().length > 0;
+}
+
 function buildWorkingDir(base: string, conversationId: string): string {
   const trimmed = base.replace(/\/+$/, "");
   const hex = conversationId.replace(/-/g, "");

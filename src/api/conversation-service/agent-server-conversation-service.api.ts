@@ -502,6 +502,16 @@ export interface CreateConversationOptions {
   metadata?: ConversationMetadata | null;
   workingDirOverride?: string;
   workspaceMode?: WorkspaceMode;
+  /**
+   * Local only: require an explicit, user-chosen working directory.
+   *
+   * New-conversation entry points set this so a create without a selected
+   * folder fails loudly instead of silently using the managed `<base>/<hex>`
+   * default (the empty `.../workspaces/<hex>` directory that appeared on
+   * disk). Ignored for isolated Docker runtimes and containers, which keep
+   * their server-managed workspace.
+   */
+  requireWorkspace?: boolean;
   parentConversationId?: string;
   agentType?: "default" | "plan";
   sandboxId?: string;
@@ -615,6 +625,7 @@ class AgentServerConversationService {
       metadata,
       workingDirOverride,
       workspaceMode,
+      requireWorkspace,
       parentConversationId,
       agentType,
       sandboxId,
@@ -728,6 +739,7 @@ class AgentServerConversationService {
         selectedRepository: metadata?.selected_repository,
         parentConversationId,
         inContainer,
+        requireWorkspace,
       });
     // A server offering both runtimes is told which one; whatever its default
     // is, a host mode then runs on the host. Other servers keep their own.
