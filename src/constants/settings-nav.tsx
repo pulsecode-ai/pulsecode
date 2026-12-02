@@ -2,6 +2,7 @@ import {
   AppWindow,
   Brain,
   Container,
+  Database,
   FlaskConical,
   Route as RouteIcon,
   Shield,
@@ -69,6 +70,13 @@ export const OSS_NAV_ITEMS: SettingsNavItem[] = [
     to: "/settings/runtime",
     text: "SETTINGS$NAV_RUNTIME",
     subtitle: "SETTINGS$PAGE_RUNTIME_SUBLINE",
+  },
+  {
+    // Workspace retrieval index state plus rebuild/cancel controls.
+    icon: <Database className="size-4" strokeWidth={2} aria-hidden />,
+    to: "/settings/retrieval",
+    text: "SETTINGS$NAV_RETRIEVAL",
+    subtitle: "SETTINGS$PAGE_RETRIEVAL_SUBLINE",
   },
   {
     icon: <AppWindow className="size-4" strokeWidth={2} aria-hidden />,
