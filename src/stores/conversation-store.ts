@@ -7,6 +7,7 @@ import {
 
 export type ConversationTab =
   | "files"
+  | "retrieval"
   | "commits"
   | "browser"
   | "terminal"
