@@ -52,6 +52,8 @@ import { useErrorMessageStore } from "#/stores/error-message-store";
 import { useOptimisticUserMessageStore } from "#/stores/optimistic-user-message-store";
 import { SERVER_CONNECTION_ERROR_MESSAGE } from "#/constants/server-connection-error";
 import { ErrorMessageBanner } from "./error-message-banner";
+import { RetrievalInitializingBanner } from "./retrieval-initializing-banner";
+import { useRetrievalInitializingNotice } from "#/hooks/query/use-retrieval-initializing-notice";
 import { ConnectionRecoveryNotice } from "./connection-recovery-notice";
 import { SkillInstallRestartBanner } from "./skill-install-restart-banner";
 import { ResolvedConversationBanner } from "./resolved-conversation-banner";
@@ -196,6 +198,25 @@ export function ChatInterface({
   const { data: activeConversation } = useActiveConversation();
   const sandboxStatus = activeConversation?.sandbox_status ?? null;
   const isArchivedConversation = useIsArchivedConversation();
+
+  // Surface a calm "project is initializing" notice only when the user sends a
+  // message while the workspace's first index is still building and stays
+  // building past the delay. Incremental builds and un-sent messages never
+  // trigger it; it never blocks sending.
+  const retrievalWorkspace = activeConversation?.workspace?.working_dir ?? null;
+  const {
+    visible: retrievalInitializing,
+    dismiss: dismissRetrievalInitializing,
+    notifyUserMessage: notifyRetrievalUserMessage,
+  } = useRetrievalInitializingNotice(retrievalWorkspace);
+
+  // Once the agent starts replying the user no longer needs the initialization
+  // hint, so hide it before it can compete with real output.
+  React.useEffect(() => {
+    if (curAgentState === AgentState.RUNNING) {
+      dismissRetrievalInitializing();
+    }
+  }, [curAgentState, dismissRetrievalInitializing]);
 
   // Block sending in a resumed conversation that has no usable LLM, and show
   // the same setup banner as the home screen so the dead end is explained.
@@ -601,6 +622,11 @@ export function ChatInterface({
     const prompt =
       uploadedFiles.length > 0 ? `${content}\n\n${filePrompt}` : content;
 
+    // The user has committed to sending: if this workspace's first index is
+    // still building, start (or restart) the wait that may surface the
+    // initializing notice. Fire-and-forget so it never delays the send.
+    notifyRetrievalUserMessage();
+
     // Enqueue the message into the local pending queue with status "sending"
     // so the user immediately sees it in the chat with a faded treatment. The
     // entry is removed when the WebSocket echoes back the corresponding
@@ -938,6 +964,12 @@ export function ChatInterface({
                     ? () => navigate("/settings/agents")
                     : undefined
                 }
+              />
+            )}
+
+            {retrievalInitializing && (
+              <RetrievalInitializingBanner
+                onDismiss={dismissRetrievalInitializing}
               />
             )}
 

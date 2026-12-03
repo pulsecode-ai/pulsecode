@@ -44351,6 +44351,24 @@
     "ca": "{{count}} resultats",
     "id": "{{count}} hasil"
   },
+  "RETRIEVAL$INITIALIZING_NOTICE": {
+    "en": "Project is initializing, please wait.",
+    "ja": "プロジェクトを初期化しています。しばらくお待ちください。",
+    "zh-CN": "项目正在初始化，请耐心等待。",
+    "zh-TW": "專案正在初始化，請耐心等待。",
+    "ko-KR": "프로젝트를 초기화하는 중입니다. 잠시만 기다려 주세요.",
+    "no": "Prosjektet initialiseres. Vennligst vent.",
+    "ar": "جارٍ تهيئة المشروع، يرجى الانتظار.",
+    "de": "Projekt wird initialisiert. Bitte warten.",
+    "fr": "Le projet s'initialise. Veuillez patienter.",
+    "it": "Inizializzazione del progetto in corso. Attendi.",
+    "pt": "Inicializando o projeto. Aguarde.",
+    "es": "Inicializando el proyecto. Espera un momento.",
+    "ca": "S'està inicialitzant el projecte. Espera un moment.",
+    "tr": "Proje başlatılıyor. Lütfen bekleyin.",
+    "uk": "Проєкт ініціалізується. Будь ласка, зачекайте.",
+    "id": "Proyek sedang diinisialisasi. Harap tunggu."
+  },
   "RETRIEVAL$DEGRADED": {
     "en": "Degraded: {{channel}} unavailable",
     "ja": "縮退動作: {{channel}} は利用不可",
