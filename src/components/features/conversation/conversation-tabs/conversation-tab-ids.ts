@@ -13,6 +13,7 @@ export const CONVERSATION_TAB_PANEL_ID = "conversation-tab-panel";
 /** Each tab's name: shown in the strip and naming the panel it controls. */
 export const CONVERSATION_TAB_LABEL_KEYS: Record<ConversationTab, I18nKey> = {
   files: I18nKey.COMMON$FILES,
+  retrieval: I18nKey.COMMON$RETRIEVAL,
   commits: I18nKey.DIFF_VIEWER$COMMITS,
   planner: I18nKey.COMMON$PLANNER,
   tasklist: I18nKey.COMMON$TASK_LIST,

@@ -7,7 +7,13 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { LayoutGroup } from "framer-motion";
-import { Gauge, Globe, ListTodo, SquareChevronRight } from "lucide-react";
+import {
+  Gauge,
+  Globe,
+  ListTodo,
+  Search,
+  SquareChevronRight,
+} from "lucide-react";
 import { LuFileDiff } from "react-icons/lu";
 import DocumentIcon from "#/icons/document.svg?react";
 import DoubleCheckIcon from "#/icons/double-check.svg?react";
@@ -99,6 +105,15 @@ export function ConversationTabs({
       tooltipContent: t(CONVERSATION_TAB_LABEL_KEYS.files),
       tooltipAriaLabel: t(CONVERSATION_TAB_LABEL_KEYS.files),
       label: t(CONVERSATION_TAB_LABEL_KEYS.files),
+    },
+    {
+      tabValue: "retrieval",
+      isActive: isTabActive("retrieval"),
+      icon: Search,
+      onClick: () => selectTab("retrieval"),
+      tooltipContent: t(CONVERSATION_TAB_LABEL_KEYS.retrieval),
+      tooltipAriaLabel: t(CONVERSATION_TAB_LABEL_KEYS.retrieval),
+      label: t(CONVERSATION_TAB_LABEL_KEYS.retrieval),
     },
     {
       tabValue: "commits",
