@@ -54,6 +54,22 @@ import { useBackendSwitchRedirect } from "./use-backend-switch-redirect";
 
 export type BackendFormMode = "add" | "edit";
 
+/**
+ * Distribution switch for the hosted OpenHands Cloud backend.
+ *
+ * PulseCode does not ship the hosted OpenHands Cloud service, so the add /
+ * onboarding backend picker must not advertise it: the "cloud" tab, the
+ * `kind=cloud` option, and the OAuth device-flow login column are skipped when
+ * this is `false`. Only the manual agent-server (local/self-hosted) and
+ * provider choices remain.
+ *
+ * This is intentionally a local, reversible flag: the cloud services
+ * (`src/api/cloud/**`), the `"cloud"` BackendKind, the locked-cloud host logic,
+ * and existing cloud backend records (manage/backend-row reconnect) are all
+ * untouched. Flip it back to `true` to restore the cloud entry points.
+ */
+const SHOW_OPENHANDS_CLOUD = false;
+
 interface BackendConnectionTestMetadata {
   agentServerVersion: string | null;
 }
@@ -743,7 +759,9 @@ export function BackendConnectionOptions({
   analyticsSource,
 }: BackendConnectionOptionsProps) {
   const { t } = useTranslation("openhands");
-  const lockedCloudHost = getLockedCloudHost();
+  // When the cloud entry point is hidden, ignore the locked-cloud host so the
+  // manual agent-server form remains available instead of the OAuth-only view.
+  const lockedCloudHost = SHOW_OPENHANDS_CLOUD ? getLockedCloudHost() : null;
 
   if (lockedCloudHost) {
     return (
@@ -783,13 +801,15 @@ export function BackendConnectionOptions({
         />
       </div>
 
-      <div className="flex-1 min-w-0">
-        <CloudLoginColumn
-          onConnected={onConnected}
-          testIdRoot={testIdRoot}
-          analyticsSource={analyticsSource}
-        />
-      </div>
+      {SHOW_OPENHANDS_CLOUD ? (
+        <div className="flex-1 min-w-0">
+          <CloudLoginColumn
+            onConnected={onConnected}
+            testIdRoot={testIdRoot}
+            analyticsSource={analyticsSource}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -907,10 +927,14 @@ function ManualConnectionColumn({
           <span className="text-sm">{t(I18nKey.BACKEND$KIND_LABEL)}</span>
           <SegmentedToggle<BackendKind>
             value={kind}
-            options={[
-              { value: "local", label: t(I18nKey.BACKEND$KIND_LOCAL) },
-              { value: "cloud", label: t(I18nKey.BACKEND$KIND_CLOUD) },
-            ]}
+            options={
+              SHOW_OPENHANDS_CLOUD
+                ? [
+                    { value: "local", label: t(I18nKey.BACKEND$KIND_LOCAL) },
+                    { value: "cloud", label: t(I18nKey.BACKEND$KIND_CLOUD) },
+                  ]
+                : [{ value: "local", label: t(I18nKey.BACKEND$KIND_LOCAL) }]
+            }
             onChange={(value) => setKind(value)}
             ariaLabel={t(I18nKey.BACKEND$KIND_LABEL)}
             testId={`${testIdRoot}-kind`}
@@ -1373,8 +1397,9 @@ function AddBackendChooser({
   source: BackendAddedSource;
 }) {
   const { t } = useTranslation("openhands");
-  const [selectedOption, setSelectedOption] =
-    React.useState<AddBackendOption>("cloud");
+  const [selectedOption, setSelectedOption] = React.useState<AddBackendOption>(
+    SHOW_OPENHANDS_CLOUD ? "cloud" : "agent-server",
+  );
   const [agentServerLocation, setAgentServerLocation] =
     React.useState<AgentServerLocation>("local");
   const panelId = "add-backend-selected-panel";
@@ -1416,7 +1441,7 @@ function AddBackendChooser({
         </p>
       </div>
     );
-  } else if (isCloudSelected) {
+  } else if (SHOW_OPENHANDS_CLOUD && isCloudSelected) {
     /* Padding keeps the CTA and Advanced host field from hugging the
        border; when Advanced expands the panel grows with the content
        instead of squeezing it into the reserved min-height. */
@@ -1496,26 +1521,34 @@ function AddBackendChooser({
         aria-label={t(I18nKey.BACKEND$CHOOSER_TITLE)}
         className={cn(
           "grid overflow-hidden rounded-lg border border-border",
-          canUseDigitalOcean ? "grid-cols-3" : "grid-cols-2",
+          SHOW_OPENHANDS_CLOUD
+            ? canUseDigitalOcean
+              ? "grid-cols-3"
+              : "grid-cols-2"
+            : canUseDigitalOcean
+              ? "grid-cols-2"
+              : "grid-cols-1",
         )}
       >
-        <BackendOptionTab
-          value="cloud"
-          selectedValue={selectedOption}
-          title={t(I18nKey.BACKEND$CLOUD_TITLE)}
-          description={t(I18nKey.BACKEND$CLOUD_OPTION_DESCRIPTION)}
-          icon={
-            <OpenHandsLogoWhite
-              width={32}
-              height={32}
-              data-testid="add-backend-option-cloud-logo"
-              className="text-contrast [&_path:not([fill=transparent])]:fill-current"
-            />
-          }
-          onSelect={setSelectedOption}
-          panelId={panelId}
-          testId="add-backend-option-cloud"
-        />
+        {SHOW_OPENHANDS_CLOUD ? (
+          <BackendOptionTab
+            value="cloud"
+            selectedValue={selectedOption}
+            title={t(I18nKey.BACKEND$CLOUD_TITLE)}
+            description={t(I18nKey.BACKEND$CLOUD_OPTION_DESCRIPTION)}
+            icon={
+              <OpenHandsLogoWhite
+                width={32}
+                height={32}
+                data-testid="add-backend-option-cloud-logo"
+                className="text-contrast [&_path:not([fill=transparent])]:fill-current"
+              />
+            }
+            onSelect={setSelectedOption}
+            panelId={panelId}
+            testId="add-backend-option-cloud"
+          />
+        ) : null}
         <BackendOptionTab
           value="agent-server"
           selectedValue={selectedOption}
@@ -1570,7 +1603,7 @@ function AddBackendConnectionOptions({
   // (BM-001), so leave any detail page that belongs to the previous backend.
   const redirectAfterAdd = useBackendSwitchRedirect();
   const { trackBackendAdded } = useTracking();
-  const lockedCloudHost = getLockedCloudHost();
+  const lockedCloudHost = SHOW_OPENHANDS_CLOUD ? getLockedCloudHost() : null;
 
   const handleConnected = React.useCallback(
     (

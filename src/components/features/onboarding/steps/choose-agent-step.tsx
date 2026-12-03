@@ -77,7 +77,7 @@ function getAgentOptions(backendKind: BackendKind): AgentOption[] {
   return [
     {
       id: "openhands",
-      label: "OpenHands",
+      label: "PulseCode",
       descriptionKey: I18nKey.ONBOARDING$AGENT_OPENHANDS_DESCRIPTION,
     },
     ...getAcpProvidersForBackend(backendKind).map<AgentOption>((provider) => ({

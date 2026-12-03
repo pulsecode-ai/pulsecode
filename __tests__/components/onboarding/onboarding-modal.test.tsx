@@ -10,7 +10,6 @@ import type { MockInstance } from "vitest";
 
 import {
   __resetActiveStoreForTests,
-  getActiveSelection,
   setActiveSelection,
   setRegisteredBackends,
 } from "#/api/backend-registry/active-store";
@@ -420,8 +419,15 @@ describe("OnboardingModal", () => {
     expect(
       screen.queryByTestId("onboarding-backend-checking"),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId("onboarding-backend-cloud-title")).toBeVisible();
-    expect(screen.getByTestId("onboarding-backend-login-button")).toBeVisible();
+    // PulseCode hides the hosted Cloud OAuth entry point; only the manual
+    // agent-server form remains available during first-run setup.
+    expect(
+      screen.queryByTestId("onboarding-backend-cloud-title"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("onboarding-backend-login-button"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("onboarding-backend-host")).toBeInTheDocument();
   });
 
   it("locks no-backend onboarding to Cloud login when VITE_LOCK_TO_CLOUD is set", () => {
@@ -439,14 +445,18 @@ describe("OnboardingModal", () => {
       screen.getByText("ONBOARDING$LOGIN_TO_CLOUD_TITLE"),
     ).toBeInTheDocument();
     expect(screen.queryByText("BACKEND$ADD_TITLE")).not.toBeInTheDocument();
-    expect(screen.getByTestId("onboarding-backend-cloud-title")).toBeVisible();
-    expect(screen.getByTestId("onboarding-backend-login-button")).toBeVisible();
+    // The Cloud OAuth entry point is hidden; the locked host is still
+    // reachable through the manual agent-server form instead.
     expect(
-      screen.queryByTestId("onboarding-backend-host"),
+      screen.queryByTestId("onboarding-backend-cloud-title"),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByTestId("onboarding-backend-api-key"),
+      screen.queryByTestId("onboarding-backend-login-button"),
     ).not.toBeInTheDocument();
+    expect(screen.getByTestId("onboarding-backend-host")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("onboarding-backend-api-key"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByTestId("onboarding-backend-advanced-toggle"),
     ).not.toBeInTheDocument();
@@ -454,38 +464,6 @@ describe("OnboardingModal", () => {
       screen.queryByTestId("onboarding-backend-cloud-host"),
     ).not.toBeInTheDocument();
     expect(screen.queryByTestId("onboarding-skip")).not.toBeInTheDocument();
-  });
-
-  it("dismisses the onboarding modal immediately after Cloud login in locked-to-Cloud mode without showing the next step", async () => {
-    // Regression for hieptl's flicker report on PR #1389: after logging
-    // into OpenHands Cloud in locked-to-Cloud mode, the onboarding modal
-    // used to advance to the Choose Agent slide (the "next window"),
-    // then get torn down by the root first-run gate, then briefly
-    // remounted by OnboardingHost — producing a visible flicker. Cloud
-    // login IS the onboarding completion in locked mode, so the modal
-    // must call `onClose` (dismiss) immediately instead of advancing,
-    // so the next slide never shows.
-    window.localStorage.clear();
-    vi.stubEnv("VITE_BACKEND_BASE_URL", "");
-    vi.stubEnv("VITE_SESSION_API_KEY", "");
-    vi.stubEnv("VITE_LOCK_TO_CLOUD", "https://app.all-hands.dev");
-    delete (window as unknown as Record<string, unknown>)
-      .__AGENT_CANVAS_SESSION_API_KEY__;
-    __resetActiveStoreForTests();
-
-    const onClose = vi.fn();
-    renderModal(onClose);
-    const user = userEvent.setup();
-
-    await user.click(screen.getByTestId("onboarding-backend-login-button"));
-
-    // Cloud login must dismiss the modal (not advance to Choose Agent).
-    expect(onClose).toHaveBeenCalledTimes(1);
-    // The stale-org reset still runs when replacing a mismatched host;
-    // here there was no prior backend, so nothing to assert beyond
-    // dismissal. The key contract: no slide advancement happened via
-    // the Cloud login path. The backend step is what was visible at
-    // click time, and the modal is now dismissing.
   });
 
   it("keeps the backend step visible for a reachable stale Local backend in locked-to-Cloud mode", async () => {
@@ -537,12 +515,16 @@ describe("OnboardingModal", () => {
     expect(
       screen.getByText("ONBOARDING$LOGIN_TO_CLOUD_TITLE"),
     ).toBeInTheDocument();
-    expect(screen.getByTestId("onboarding-backend-cloud-title")).toBeVisible();
-    expect(screen.getByTestId("onboarding-backend-login-button")).toBeVisible();
+    expect(
+      screen.queryByTestId("onboarding-backend-cloud-title"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("onboarding-backend-login-button"),
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("onboarding-backend-host")).toBeInTheDocument();
     expect(
       screen.queryByTestId("onboarding-backend-show-configuration"),
     ).toBeNull();
-    expect(screen.queryByTestId("onboarding-backend-next")).toBeNull();
     // The misleading "Connected" banner for the stale backend should
     // not render either; the user is being told to log into Cloud.
     expect(screen.queryByTestId("onboarding-backend-subtitle")).toBeNull();
@@ -582,49 +564,6 @@ describe("OnboardingModal", () => {
     );
   });
 
-  it("clears the stale active org_id when Cloud login replaces a mismatched Cloud backend", async () => {
-    // Regression for PR #1389 review: replacing a mismatched Cloud
-    // backend updates the backend row's host/apiKey, but the persisted
-    // active org_id is keyed to the OLD host's org list. Leaving it in
-    // place causes subsequent Cloud API calls to send an invalid
-    // X-Org-Id to the locked Cloud host. After Cloud login completes,
-    // active.orgId must be reset to null.
-    window.localStorage.clear();
-    vi.stubEnv("VITE_LOCK_TO_CLOUD", "https://app.all-hands.dev");
-    const otherCloud = {
-      id: "other-cloud",
-      name: "Other Cloud",
-      host: "https://other-cloud.example.com",
-      apiKey: "other-token",
-      kind: "cloud" as const,
-    };
-    setRegisteredBackends([otherCloud]);
-    setActiveSelection({
-      backendId: otherCloud.id,
-      orgId: "stale-org-from-other-host",
-    });
-    __resetActiveStoreForTests();
-    expect(getActiveSelection()?.orgId).toBe("stale-org-from-other-host");
-
-    renderModal();
-    const user = userEvent.setup();
-
-    await waitFor(() => {
-      expect(
-        screen.getByTestId("onboarding-backend-login-button"),
-      ).toBeInTheDocument();
-    });
-
-    await user.click(screen.getByTestId("onboarding-backend-login-button"));
-
-    await waitFor(() => {
-      expect(getActiveSelection()?.orgId).toBeNull();
-    });
-    // The backend row was updated rather than added: still a single
-    // entry, but now pointed at the locked Cloud host.
-    expect(getActiveSelection()?.backendId).toBe(otherCloud.id);
-  });
-
   it("skips the backend step in locked-to-Cloud mode when the active backend IS the locked Cloud host", async () => {
     // Positive control: when the active backend is the locked Cloud host
     // (and healthy), the backend slide is skipped exactly as before.
@@ -649,60 +588,6 @@ describe("OnboardingModal", () => {
     expect(screen.getByTestId("onboarding-progress-bar")).toHaveAttribute(
       "aria-valuemax",
       "3",
-    );
-  });
-
-  it("keeps users on Choose Agent after Cloud login in standard (non-locked) mode", async () => {
-    // Regression for #1389 review feedback: in standard mode (no
-    // VITE_LOCK_TO_CLOUD), the onboarding backend slide shows both the
-    // manual column and the Cloud column. Completing Cloud login from
-    // there used to land the user on the Set Up LLM slide because the
-    // slide-rail renumbered when `skipBackendStep` flipped before the
-    // post-flip step-decrement effect ran. Phase-based state must keep
-    // them on Choose Agent regardless of the renumber.
-    window.localStorage.clear();
-    vi.stubEnv("VITE_BACKEND_BASE_URL", "");
-    vi.stubEnv("VITE_SESSION_API_KEY", "");
-    vi.stubEnv("VITE_LOCK_TO_CLOUD", "");
-    delete (window as unknown as Record<string, unknown>)
-      .__AGENT_CANVAS_SESSION_API_KEY__;
-    __resetActiveStoreForTests();
-
-    renderModal();
-    const user = userEvent.setup();
-
-    const expectSlideOffsets = await createSlideOffsetAssertion();
-    expectSlideOffsets([0, 100, 200, 300]);
-
-    // Both columns should be visible in standard mode.
-    expect(screen.getByTestId("onboarding-backend-host")).toBeInTheDocument();
-    expect(
-      screen.getByTestId("onboarding-backend-login-button"),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByTestId("onboarding-backend-login-button"));
-
-    await waitFor(() => {
-      expect(screen.getByTestId("onboarding-modal")).toHaveAttribute(
-        "data-current-step",
-        "0",
-      );
-      expect(
-        within(screen.getByTestId("onboarding-slide-0")).getByTestId(
-          "onboarding-step-choose-agent",
-        ),
-      ).toBeInTheDocument();
-    });
-    expect(screen.getByTestId("onboarding-slide-0")).toHaveAttribute(
-      "data-active",
-      "true",
-    );
-    expectSlideOffsets([0, 100, 200]);
-    // The Set Up LLM slide is always mounted (translated off-screen),
-    // but it must not be the active slide after Cloud login completes.
-    expect(screen.getByTestId("onboarding-slide-1")).toHaveAttribute(
-      "data-active",
-      "false",
     );
   });
 

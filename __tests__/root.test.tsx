@@ -792,7 +792,7 @@ describe("App root agent-server availability guard", () => {
     ).toBeNull();
   });
 
-  it("renders Cloud login directly for a fresh locked-to-Cloud first run", async () => {
+  it("renders the manual backend form directly for a fresh locked-to-Cloud first run", async () => {
     vi.stubEnv("VITE_LOCK_TO_CLOUD", "https://app.all-hands.dev");
     vi.stubEnv("VITE_SESSION_API_KEY", "");
     delete (window as unknown as Record<string, unknown>)
@@ -808,8 +808,14 @@ describe("App root agent-server availability guard", () => {
     });
 
     expect(await screen.findByTestId("onboarding-modal")).toBeInTheDocument();
-    expect(screen.getByTestId("add-backend-cloud-title")).toBeVisible();
-    expect(screen.getByTestId("add-backend-login-button")).toBeVisible();
+    // The hosted Cloud OAuth entry point is hidden, so the locked host is
+    // reached through the manual agent-server form instead.
+    expect(screen.queryByTestId("add-backend-cloud-title")).toBeNull();
+    expect(screen.queryByTestId("add-backend-login-button")).toBeNull();
+    expect(screen.getByTestId("add-backend-host")).toBeInTheDocument();
+    expect(
+      screen.getByTestId("add-backend-option-agent-server"),
+    ).toBeInTheDocument();
     expect(
       screen.queryByTestId("onboarding-step-check-backend"),
     ).not.toBeInTheDocument();

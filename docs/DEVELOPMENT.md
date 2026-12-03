@@ -32,9 +32,9 @@ Docker.
 
 This repository contains the Agent Canvas frontend and local-stack orchestration. Use the sibling repositories for their owned layers:
 
-- [`OpenHands/software-agent-sdk`](https://github.com/OpenHands/software-agent-sdk) owns the Python SDK, Agent Server, agent/tool behavior, conversations, workspaces, events, and server API.
-- [`software-agent-sdk/clients/typescript`](https://github.com/OpenHands/software-agent-sdk/tree/main/clients/typescript) owns browser-compatible typed access to that Agent Server API. Add client methods there rather than reimplementing API calls in Canvas.
-- [`OpenHands/extensions`](https://github.com/OpenHands/extensions) owns reusable skills, plugins, automations, and integrations; [`OpenHands/automation`](https://github.com/OpenHands/automation) owns automation definitions, scheduling, webhooks, run history, and dispatching; Agent Server/SDK code executes the dispatched conversations.
+- `OpenHands/software-agent-sdk` owns the Python SDK, Agent Server, agent/tool behavior, conversations, workspaces, events, and server API.
+- `software-agent-sdk/clients/typescript` owns browser-compatible typed access to that Agent Server API. Add client methods there rather than reimplementing API calls in Canvas.
+- `OpenHands/extensions` owns reusable skills, plugins, automations, and integrations; `OpenHands/automation` owns automation definitions, scheduling, webhooks, run history, and dispatching; Agent Server/SDK code executes the dispatched conversations.
 
 When a feature crosses repositories, implement the backend contract in the SDK first, expose it through `typescript-client`, and consume it in Canvas. Coordinate automation lifecycle changes in `automation`. Version pins, local-stack overrides, and PR ordering are in [Cross-repository version compatibility](#cross-repository-version-compatibility). See the repository [contributor notes](../AGENTS.md) and follow the [custom code-review guide](../.agents/skills/custom-codereview-guide.md) for every pull request.
 
@@ -100,11 +100,11 @@ unsupported and often looks like a product bug.
 
 Owning repositories:
 
-- [`OpenHands/OpenHands`](https://github.com/OpenHands/OpenHands) (this repo) — Agent Canvas
-- [`OpenHands/software-agent-sdk`](https://github.com/OpenHands/software-agent-sdk) — Python SDK and Agent Server
-- [`software-agent-sdk/clients/typescript`](https://github.com/OpenHands/software-agent-sdk/tree/main/clients/typescript) — `@openhands/typescript-client`
-- [`OpenHands/automation`](https://github.com/OpenHands/automation) — scheduling, webhooks, run history
-- [`OpenHands/extensions`](https://github.com/OpenHands/extensions) — `@openhands/extensions` skills and integrations
+- `pulsecode-ai/pulsecode` (this repo) — Agent Canvas
+- `OpenHands/software-agent-sdk` — Python SDK and Agent Server
+- `software-agent-sdk/clients/typescript` — `@openhands/typescript-client`
+- `OpenHands/automation` — scheduling, webhooks, run history
+- `OpenHands/extensions` — `@openhands/extensions` skills and integrations
 
 #### Source of truth
 
@@ -145,7 +145,7 @@ contract pin is independent of Canvas `versions.agentServer`.
 automation. Leaving an override unset means "use the pin above", not Git
 `main`.
 
-**Agent Server** ([`software-agent-sdk`](https://github.com/OpenHands/software-agent-sdk)):
+**Agent Server** (`software-agent-sdk`):
 
 1. `OH_AGENT_SERVER_LOCAL_PATH` — absolute path to a checkout that contains
    `openhands-agent-server`, `openhands-sdk`, `openhands-tools`, and
@@ -165,7 +165,7 @@ OH_AGENT_SERVER_GIT_REF=<branch-or-sha> npm run dev
 OH_AGENT_SERVER_VERSION=<versions.agentServer> npm run dev
 ```
 
-**Automation** ([`automation`](https://github.com/OpenHands/automation)):
+**Automation** (`automation`):
 
 1. `OH_AUTOMATION_LOCAL_PATH` — absolute path to a checkout with
    `pyproject.toml`. `--automation-ref` on the launcher outranks this local

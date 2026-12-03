@@ -5,7 +5,7 @@ import { parse } from "postcss";
 import type { MarsSandboxSize } from "#/api/mars/mars-tunnel-backend";
 import React from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MockInstance } from "vitest";
@@ -111,30 +111,32 @@ afterEach(() => {
 });
 
 describe("AddBackendModal – connection chooser", () => {
-  it("renders OpenHands Cloud first with its brand mark", () => {
+  it("renders the agent-server option first and hides the cloud entry point", () => {
     renderWithProviders(<AddBackendModal onClose={vi.fn()} />);
 
     const tabs = screen.getAllByRole("tab");
-    expect(tabs).toHaveLength(2);
-    expect(tabs[0]).toHaveAttribute("data-testid", "add-backend-option-cloud");
-    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    expect(tabs[1]).toHaveAttribute(
+    expect(tabs).toHaveLength(1);
+    expect(tabs[0]).toHaveAttribute(
       "data-testid",
       "add-backend-option-agent-server",
     );
-    expect(tabs[1]).toHaveAttribute("aria-selected", "false");
-    expect(
-      within(tabs[0]).getByTestId("add-backend-option-cloud-logo"),
-    ).toBeInTheDocument();
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     expect(tabs[0]).toHaveAccessibleDescription(
-      "BACKEND$CLOUD_OPTION_DESCRIPTION",
-    );
-    expect(tabs[1]).toHaveAccessibleDescription(
       "BACKEND$AGENT_SERVER_OPTION_DESCRIPTION",
     );
 
-    expect(screen.getByTestId("add-backend-cloud-panel")).toBeInTheDocument();
-    expect(screen.getByTestId("add-backend-login-button")).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("add-backend-option-cloud"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("add-backend-cloud-panel"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("add-backend-login-button"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByTestId("add-backend-agent-server-panel"),
+    ).toBeInTheDocument();
     expect(screen.getByTestId("add-backend-description")).toHaveTextContent(
       "BACKEND$CHOOSER_DESCRIPTION",
     );
@@ -315,10 +317,6 @@ describe("AddBackendModal – connection chooser", () => {
     };
 
     try {
-      await exerciseDisclosure(
-        "add-backend-advanced-panel",
-        "add-backend-advanced-toggle",
-      );
       await selectAgentServer(user);
       await exerciseDisclosure(
         "add-backend-local-guidance-body",
@@ -334,27 +332,6 @@ describe("AddBackendModal – connection chooser", () => {
     } finally {
       style.remove();
     }
-  });
-
-  it("hides the Advanced host disclosure while authorization is pending", async () => {
-    const user = userEvent.setup();
-    vi.spyOn(window, "open").mockReturnValue({
-      closed: false,
-      close: vi.fn(),
-      location: { href: "" },
-    } as unknown as Window);
-    renderWithProviders(<AddBackendModal onClose={vi.fn()} />);
-
-    expect(screen.getByTestId("add-backend-advanced-toggle")).toBeVisible();
-
-    await user.click(screen.getByTestId("add-backend-login-button"));
-
-    expect(
-      await screen.findByTestId("add-backend-auth-awaiting"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("add-backend-advanced-toggle"),
-    ).not.toBeInTheDocument();
   });
 
   it("shows Local and Remote inside the Agent-server tab", async () => {
@@ -619,47 +596,6 @@ describe("AddBackendModal – connection chooser", () => {
     await user.click(screen.getByTestId("add-backend-close"));
 
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("hides advanced host settings until expanded while preserving what was typed", async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<AddBackendModal onClose={vi.fn()} />);
-
-    // Collapsed: mounted so state survives, but collapsed to zero height and
-    // kept out of the tab order.
-    expect(screen.getByTestId("add-backend-advanced-panel")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-
-    await user.click(screen.getByTestId("add-backend-advanced-toggle"));
-    expect(screen.getByTestId("add-backend-advanced-toggle")).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
-    expect(
-      screen.getByTestId("add-backend-advanced-panel"),
-    ).not.toHaveAttribute("aria-hidden", "true");
-
-    await user.type(
-      screen.getByTestId("add-backend-cloud-host"),
-      "https://cloud.example.com",
-    );
-    await user.click(screen.getByTestId("add-backend-advanced-toggle"));
-    await user.click(screen.getByTestId("add-backend-advanced-toggle"));
-
-    expect(screen.getByTestId("add-backend-cloud-host")).toHaveValue(
-      "https://cloud.example.com",
-    );
-  });
-
-  it("renders the cloud login button without a key icon prefix", () => {
-    renderWithProviders(<AddBackendModal onClose={vi.fn()} />);
-
-    const loginButton = screen.getByTestId("add-backend-login-button");
-    expect(loginButton).not.toHaveClass("w-full");
-    expect(loginButton.textContent?.trim()).not.toMatch(/^🔑/);
-    expect(loginButton.textContent).not.toContain("🔑");
   });
 });
 
