@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RetrievalClient } from "@openhands/typescript-client";
 import type {
@@ -5,6 +6,8 @@ import type {
   RetrievalSearchResponse,
 } from "@openhands/typescript-client/clients";
 import { getAgentServerClientOptions } from "#/api/agent-server-client-options";
+import { useErrorMessageStore } from "#/stores/error-message-store";
+import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
 
 /** Root of every retrieval search cache entry (workspace/query/mode/topK follow). */
 export const RETRIEVAL_SEARCH_QUERY_KEY = ["retrieval", "search"] as const;
@@ -51,7 +54,7 @@ export function useRetrievalSearch({
 }: UseRetrievalSearchOptions) {
   const trimmedQuery = query.trim();
 
-  return useQuery<RetrievalSearchResponse>({
+  const searchQuery = useQuery<RetrievalSearchResponse>({
     queryKey: [
       ...RETRIEVAL_SEARCH_QUERY_KEY,
       workspace,
@@ -71,4 +74,14 @@ export function useRetrievalSearch({
     staleTime: 30_000,
     meta: { disableToast: true },
   });
+
+  const { error } = searchQuery;
+  useEffect(() => {
+    if (!error) return;
+    useErrorMessageStore
+      .getState()
+      .setErrorMessage(getRetrievalErrorMessage(error));
+  }, [error]);
+
+  return searchQuery;
 }

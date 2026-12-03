@@ -2,20 +2,24 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { I18nKey } from "#/i18n/declaration";
+import { useErrorMessageStore } from "#/stores/error-message-store";
 import { useRetrievalSearch } from "./use-retrieval-search";
 
-const { searchMock, RetrievalClientMock } = vi.hoisted(() => {
+const { searchMock, RetrievalClientMock, isHttpErrorMock } = vi.hoisted(() => {
   const searchMock = vi.fn();
   // Must be a real `function` (not an arrow) so `new RetrievalClient(...)`
   // in the hook can construct the mock.
   const RetrievalClientMock = vi.fn(function RetrievalClientMockImpl() {
     return { search: searchMock };
   });
-  return { searchMock, RetrievalClientMock };
+  const isHttpErrorMock = vi.fn(() => false);
+  return { searchMock, RetrievalClientMock, isHttpErrorMock };
 });
 
 vi.mock("@openhands/typescript-client", () => ({
   RetrievalClient: RetrievalClientMock,
+  isHttpError: isHttpErrorMock,
 }));
 
 vi.mock("#/api/agent-server-client-options", () => ({
@@ -45,6 +49,9 @@ describe("useRetrievalSearch", () => {
   beforeEach(() => {
     searchMock.mockReset();
     RetrievalClientMock.mockClear();
+    isHttpErrorMock.mockReset();
+    isHttpErrorMock.mockReturnValue(false);
+    useErrorMessageStore.getState().removeErrorMessage();
   });
 
   it("searches the conversation workspace with the requested mode and topK", async () => {
@@ -94,5 +101,42 @@ describe("useRetrievalSearch", () => {
 
     expect(result.current.fetchStatus).toBe("idle");
     expect(searchMock).not.toHaveBeenCalled();
+  });
+
+  it("shows the server's detail on the global error banner", async () => {
+    isHttpErrorMock.mockReturnValue(true);
+    searchMock.mockRejectedValue(
+      Object.assign(new Error("HTTP 409 Conflict"), {
+        detail: " The index is still building. ",
+      }),
+    );
+
+    const { result } = renderUseRetrievalSearch({
+      workspace: "/workspace/project",
+      query: "manager",
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() =>
+      expect(useErrorMessageStore.getState().errorMessage).toBe(
+        "The index is still building.",
+      ),
+    );
+  });
+
+  it("falls back to the retrieval internal key when no detail is available", async () => {
+    searchMock.mockRejectedValue(new Error("socket hang up"));
+
+    const { result } = renderUseRetrievalSearch({
+      workspace: "/workspace/project",
+      query: "manager",
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    await waitFor(() =>
+      expect(useErrorMessageStore.getState().errorMessage).toBe(
+        I18nKey.ERROR$RETRIEVAL_INTERNAL,
+      ),
+    );
   });
 });

@@ -7307,6 +7307,24 @@
     "ca": "Desconnectat (la sol·licitud ha esgotat el temps). Comproveu que l'URL del backend sigui correcta i accessible.",
     "id": "Terputus (permintaan kehabisan waktu). Pastikan URL backend benar dan dapat dijangkau."
   },
+  "ERROR$RETRIEVAL_INTERNAL": {
+    "en": "Internal error. Please try again.",
+    "ja": "内部エラーが発生しました。もう一度お試しください。",
+    "zh-CN": "内部出错，请重试。",
+    "zh-TW": "內部發生錯誤，請重試。",
+    "ko-KR": "내부 오류가 발생했습니다. 다시 시도하세요.",
+    "de": "Interner Fehler. Bitte versuchen Sie es erneut.",
+    "no": "Intern feil. Prøv igjen.",
+    "it": "Errore interno. Riprova.",
+    "pt": "Erro interno. Tente novamente.",
+    "es": "Error interno. Inténtalo de nuevo.",
+    "ar": "حدث خطأ داخلي. يرجى المحاولة مرة أخرى.",
+    "fr": "Erreur interne. Veuillez réessayer.",
+    "tr": "Dahili hata. Lütfen tekrar deneyin.",
+    "uk": "Внутрішня помилка. Спробуйте ще раз.",
+    "ca": "Error intern. Torna-ho a provar.",
+    "id": "Terjadi kesalahan internal. Silakan coba lagi."
+  },
   "GITHUB$AUTH_SCOPE": {
     "en": "openid email profile",
     "ja": "openid email profile",

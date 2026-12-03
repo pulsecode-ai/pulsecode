@@ -1,6 +1,9 @@
+import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RetrievalIndexStatus } from "@openhands/typescript-client/clients";
 import { getAgentServerClientOptions } from "#/api/agent-server-client-options";
+import { useErrorMessageStore } from "#/stores/error-message-store";
+import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
 import {
   getRetrievalClient,
   RETRIEVAL_SEARCH_QUERY_KEY,
@@ -48,7 +51,7 @@ export function useRetrievalIndexStatus(
 ) {
   const trimmedWorkspace = workspace?.trim() ?? "";
 
-  return useQuery<RetrievalIndexStatus>({
+  const statusQuery = useQuery<RetrievalIndexStatus>({
     queryKey: statusQueryKey(trimmedWorkspace),
     queryFn: () => getRetrievalClient().status(trimmedWorkspace),
     enabled: enabled && trimmedWorkspace.length > 0,
@@ -60,6 +63,16 @@ export function useRetrievalIndexStatus(
         ? BUILDING_REFRESH_INTERVAL_MS
         : false,
   });
+
+  const { error } = statusQuery;
+  useEffect(() => {
+    if (!error) return;
+    useErrorMessageStore
+      .getState()
+      .setErrorMessage(getRetrievalErrorMessage(error));
+  }, [error]);
+
+  return statusQuery;
 }
 
 /**
@@ -78,6 +91,11 @@ export function useRetrievalRebuild(workspace: string) {
         workspace: trimmedWorkspace,
         cancel_if_running: true,
       }),
+    meta: { disableToast: true },
+    onError: (error) =>
+      useErrorMessageStore
+        .getState()
+        .setErrorMessage(getRetrievalErrorMessage(error)),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: statusQueryKey(trimmedWorkspace),
@@ -96,6 +114,11 @@ export function useRetrievalCancel(workspace: string) {
 
   return useMutation({
     mutationFn: () => getRetrievalClient().cancel(trimmedWorkspace),
+    meta: { disableToast: true },
+    onError: (error) =>
+      useErrorMessageStore
+        .getState()
+        .setErrorMessage(getRetrievalErrorMessage(error)),
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: statusQueryKey(trimmedWorkspace),

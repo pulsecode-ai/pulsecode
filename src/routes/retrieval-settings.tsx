@@ -12,6 +12,8 @@ import {
 } from "#/hooks/query/use-retrieval-index-status";
 import { SettingsInput } from "#/components/features/settings/settings-input";
 import { BrandButton } from "#/components/features/settings/brand-button";
+import { ErrorMessageBanner } from "#/components/features/chat/error-message-banner";
+import { useErrorMessageStore } from "#/stores/error-message-store";
 
 /**
  * Settings page for the workspace retrieval index: shows the index state,
@@ -52,6 +54,9 @@ function RetrievalSettingsScreen() {
   const { mutate: cancel, isPending: isCancelling } =
     useRetrievalCancel(debouncedWorkspace);
 
+  const { errorMessage, errorCode, errorClassification, removeErrorMessage } =
+    useErrorMessageStore();
+
   const isBuilding = status?.state === "building";
   const channelEntries = Object.entries(status?.channels ?? {});
   const channelText =
@@ -64,6 +69,17 @@ function RetrievalSettingsScreen() {
       data-testid="retrieval-settings-screen"
       className="flex flex-col gap-6"
     >
+      {/* This page renders outside the conversation shell, so it shows the
+        same global banner the chat composer uses for request failures. */}
+      {errorMessage ? (
+        <ErrorMessageBanner
+          message={errorMessage}
+          code={errorCode}
+          classification={errorClassification}
+          onDismiss={removeErrorMessage}
+        />
+      ) : null}
+
       <SettingsInput
         testId="retrieval-workspace-input"
         name="retrieval-workspace"
