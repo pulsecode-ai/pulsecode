@@ -1,28 +1,42 @@
-import { useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Key,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Database } from "lucide-react";
 import { I18nKey } from "#/i18n/declaration";
 import { useActiveConversation } from "#/hooks/query/use-active-conversation";
 import { useDebounce } from "#/hooks/use-debounce";
+import { useLocalWorkspaces } from "#/hooks/query/use-local-workspaces";
 import {
   getDefaultRetrievalWorkspace,
   useRetrievalCancel,
+  useRetrievalEnsure,
   useRetrievalIndexStatus,
   useRetrievalRebuild,
+  useRetrievalResolve,
 } from "#/hooks/query/use-retrieval-index-status";
-import { SettingsInput } from "#/components/features/settings/settings-input";
+import { SettingsDropdownInput } from "#/components/features/settings/settings-dropdown-input";
 import { BrandButton } from "#/components/features/settings/brand-button";
 import { ErrorMessageBanner } from "#/components/features/chat/error-message-banner";
 import { useErrorMessageStore } from "#/stores/error-message-store";
+import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
 
 /**
- * Settings page for the workspace retrieval index: shows the index state,
- * indexed/total file counts, fusion mode, per-channel availability and the
- * last error, and lets the user rebuild or cancel a running rebuild.
+ * Settings page for the workspace retrieval index: pick a registered workspace
+ * (or type an absolute path), see where it resolves, inspect the index state,
+ * file counts, fusion mode, per-channel availability and the last error, and
+ * build / rebuild / cancel the index.
  *
  * The workspace defaults to the active conversation's working directory and
  * falls back to the agent server's configured working directory, so the page
- * is usable outside a conversation too.
+ * is usable outside a conversation too. The dropdown selects a registered
+ * workspace by id (the server resolves ids); a typed absolute path is sent
+ * as-is so unregistered directories can still be indexed.
  */
 function RetrievalSettingsScreen() {
   const { t } = useTranslation("openhands");
@@ -31,16 +45,88 @@ function RetrievalSettingsScreen() {
   const fallbackWorkspace =
     conversationWorkspace ?? getDefaultRetrievalWorkspace();
 
-  const [workspace, setWorkspace] = useState(fallbackWorkspace);
+  const { data: workspacesData } = useLocalWorkspaces();
+  const workspaces = useMemo(
+    () => workspacesData?.workspaces ?? [],
+    [workspacesData],
+  );
+
+  // `selectedKey` is a registered workspace id (or a resolved default path that
+  // is not registered yet); `customPath` holds a typed absolute path. The
+  // effective identifier sent to the server is `selectedKey ?? customPath`.
+  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [customPath, setCustomPath] = useState<string>("");
+  const workspace = selectedKey ?? customPath;
   const debouncedWorkspace = useDebounce(workspace, 500);
 
-  // The conversation loads asynchronously; fill the field once it arrives if
-  // the user has not typed their own workspace yet.
-  useEffect(() => {
-    if (!workspace && fallbackWorkspace) {
-      setWorkspace(fallbackWorkspace);
+  // ComboBox fires `onInputChange` with the item label when an option is picked.
+  // Remember that echo so it is not mistaken for a typed path.
+  const selectedLabelRef = useRef<string | null>(null);
+
+  const items = useMemo(() => {
+    const base = workspaces.map((w) => ({
+      key: w.id,
+      label: `${w.name} — ${w.path}`,
+    }));
+    if (selectedKey && !base.some((item) => item.key === selectedKey)) {
+      // Surface a default/entered path that is not a registered workspace as an
+      // item so the dropdown can display it as the selected value.
+      base.push({ key: selectedKey, label: selectedKey });
     }
-  }, [fallbackWorkspace, workspace]);
+    return base;
+  }, [workspaces, selectedKey]);
+
+  const selectedWorkspace = useMemo(
+    () => workspaces.find((w) => w.id === selectedKey),
+    [workspaces, selectedKey],
+  );
+  const rawWorkspaceText = selectedWorkspace?.path ?? selectedKey ?? customPath;
+
+  // Adopt the conversation/default workspace once it is known and upgrade a
+  // path selection to the matching registered id when the workspace list
+  // arrives (the list loads asynchronously, possibly after the default path is
+  // resolved). An explicit custom path that matches nothing is left untouched.
+  useEffect(() => {
+    if (selectedKey && workspaces.some((w) => w.id === selectedKey)) return;
+    const candidate =
+      selectedKey && !workspaces.some((w) => w.id === selectedKey)
+        ? selectedKey
+        : customPath || fallbackWorkspace;
+    if (!candidate) return;
+
+    const match = workspaces.find((w) => w.path === candidate);
+    if (match) {
+      setSelectedKey(match.id);
+      setCustomPath("");
+      return;
+    }
+    if (!selectedKey && !customPath && fallbackWorkspace) {
+      setSelectedKey(fallbackWorkspace);
+    }
+  }, [fallbackWorkspace, workspaces, selectedKey, customPath]);
+
+  const handleSelectionChange = useCallback(
+    (key: Key | null) => {
+      const id = key ? String(key) : null;
+      const item = items.find((candidate) => candidate.key === id);
+      selectedLabelRef.current = item?.label ?? null;
+      setSelectedKey(id);
+      setCustomPath("");
+    },
+    [items],
+  );
+
+  const handleInputChange = useCallback((value: string) => {
+    if (
+      selectedLabelRef.current !== null &&
+      value === selectedLabelRef.current
+    ) {
+      // Selection echo, not typing: keep the selected id.
+      return;
+    }
+    setSelectedKey(null);
+    setCustomPath(value);
+  }, []);
 
   const {
     data: status,
@@ -49,8 +135,12 @@ function RetrievalSettingsScreen() {
     refetch,
   } = useRetrievalIndexStatus(debouncedWorkspace);
 
+  const resolveQuery = useRetrievalResolve(debouncedWorkspace);
+
   const { mutate: rebuild, isPending: isRebuilding } =
     useRetrievalRebuild(debouncedWorkspace);
+  const { mutate: ensure, isPending: isEnsuring } =
+    useRetrievalEnsure(debouncedWorkspace);
   const { mutate: cancel, isPending: isCancelling } =
     useRetrievalCancel(debouncedWorkspace);
 
@@ -58,6 +148,17 @@ function RetrievalSettingsScreen() {
     useErrorMessageStore();
 
   const isBuilding = status?.state === "building";
+  const canEnsure = status?.state === "absent" || status?.state === "stale";
+  const resolveMissing = resolveQuery.data?.exists === false;
+  const isResolveError = resolveQuery.isError;
+
+  const resolveErrorText = (() => {
+    if (!isResolveError) return null;
+    const raw = getRetrievalErrorMessage(resolveQuery.error);
+    const knownValues = Object.values(I18nKey) as string[];
+    return knownValues.includes(raw) ? t(raw as I18nKey) : raw;
+  })();
+
   const channelEntries = Object.entries(status?.channels ?? {});
   const channelText =
     channelEntries.length > 0
@@ -80,16 +181,73 @@ function RetrievalSettingsScreen() {
         />
       ) : null}
 
-      <SettingsInput
-        testId="retrieval-workspace-input"
-        name="retrieval-workspace"
-        label={t(I18nKey.RETRIEVAL$SETTINGS_WORKSPACE)}
-        type="text"
-        value={workspace}
-        placeholder={t(I18nKey.RETRIEVAL$SETTINGS_WORKSPACE_PLACEHOLDER)}
-        onChange={setWorkspace}
-        startContent={<Database className="size-4 shrink-0" aria-hidden />}
-      />
+      <div className="flex flex-col gap-2">
+        <SettingsDropdownInput
+          testId="retrieval-workspace-input"
+          name="retrieval-workspace"
+          label={t(I18nKey.RETRIEVAL$SETTINGS_WORKSPACE)}
+          items={items}
+          selectedKey={selectedKey ?? undefined}
+          allowsCustomValue
+          isClearable
+          placeholder={t(
+            I18nKey.RETRIEVAL$SETTINGS_WORKSPACE_SELECT_PLACEHOLDER,
+          )}
+          onSelectionChange={handleSelectionChange}
+          onInputChange={handleInputChange}
+          startContent={<Database className="size-4 shrink-0" aria-hidden />}
+        />
+
+        {debouncedWorkspace ? (
+          <div
+            className="flex flex-col gap-0.5"
+            data-testid="retrieval-resolve-status"
+          >
+            {resolveQuery.isLoading ? (
+              <p className="text-xs text-muted">
+                {t(I18nKey.RETRIEVAL$SETTINGS_RESOLVE_LOADING)}
+              </p>
+            ) : isResolveError ? (
+              <p
+                className="text-xs text-danger break-words"
+                data-testid="retrieval-resolve-error"
+              >
+                {resolveErrorText}
+              </p>
+            ) : resolveQuery.data ? (
+              <>
+                <p
+                  className="text-xs text-muted break-words"
+                  data-testid="retrieval-resolve-hint"
+                >
+                  {t(I18nKey.RETRIEVAL$SETTINGS_RESOLVE_HINT, {
+                    root: resolveQuery.data.project_root,
+                    mode: resolveQuery.data.mode,
+                  })}
+                </p>
+                {resolveMissing ? (
+                  <p
+                    className="text-xs text-warning break-words"
+                    data-testid="retrieval-resolve-missing"
+                  >
+                    {t(I18nKey.RETRIEVAL$SETTINGS_RESOLVE_MISSING)}
+                  </p>
+                ) : rawWorkspaceText &&
+                  rawWorkspaceText !== resolveQuery.data.project_root ? (
+                  <p
+                    className="text-xs text-muted break-words"
+                    data-testid="retrieval-resolve-normalized"
+                  >
+                    {t(I18nKey.RETRIEVAL$SETTINGS_RESOLVE_NORMALIZED, {
+                      root: resolveQuery.data.project_root,
+                    })}
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       <section className="rounded-md border border-border bg-surface-raised p-4">
         {isLoading ? (
@@ -166,13 +324,33 @@ function RetrievalSettingsScreen() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <BrandButton
+                testId="retrieval-ensure-button"
+                type="button"
+                variant={canEnsure ? "primary" : "secondary"}
+                isDisabled={
+                  isEnsuring ||
+                  isBuilding ||
+                  resolveMissing ||
+                  !debouncedWorkspace.trim()
+                }
+                aria-busy={isEnsuring}
+                onClick={() => ensure()}
+              >
+                {isBuilding || isEnsuring
+                  ? t(I18nKey.RETRIEVAL$SETTINGS_ENSURING)
+                  : t(I18nKey.RETRIEVAL$SETTINGS_ENSURE)}
+              </BrandButton>
               <BrandButton
                 testId="retrieval-rebuild-button"
                 type="button"
                 variant="secondary"
                 isDisabled={
-                  isRebuilding || isCancelling || !debouncedWorkspace.trim()
+                  isRebuilding ||
+                  isCancelling ||
+                  resolveMissing ||
+                  !debouncedWorkspace.trim()
                 }
                 aria-busy={isRebuilding}
                 onClick={() => {
