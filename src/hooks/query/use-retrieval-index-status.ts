@@ -1,7 +1,6 @@
-import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RetrievalIndexStatus } from "@openhands/typescript-client/clients";
-import { getAgentServerClientOptions } from "#/api/agent-server-client-options";
+
 import { useErrorMessageStore } from "#/stores/error-message-store";
 import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
 import {
@@ -83,11 +82,11 @@ function getRetrievalClientExtensions(): RetrievalClientExtensions {
  * renders its input rather than throwing during render.
  */
 export function getDefaultRetrievalWorkspace(): string {
-  try {
-    return getAgentServerClientOptions().workingDir;
-  } catch {
-    return "";
-  }
+  // Start with no workspace selected. The conversation working dir and the
+  // agent server working dir are ephemeral, non-project directories that the
+  // backend rejects with NEEDS_PROJECT_DIR; the settings page must not
+  // pre-fill them. The user explicitly picks a project workspace instead.
+  return "";
 }
 
 function statusQueryKey(workspace: string) {
@@ -125,14 +124,10 @@ export function useRetrievalIndexStatus(
         : false,
   });
 
-  const { error } = statusQuery;
-  useEffect(() => {
-    if (!error) return;
-    useErrorMessageStore
-      .getState()
-      .setErrorMessage(getRetrievalErrorMessage(error));
-  }, [error]);
-
+  // Status errors stay on this query and render inline on the settings page;
+  // they must never spill into the global error banner (a transient 409 from a
+  // not-yet-selected/invalid workspace would otherwise leave a stale
+  // "internal error" banner even after a valid workspace is selected).
   return statusQuery;
 }
 

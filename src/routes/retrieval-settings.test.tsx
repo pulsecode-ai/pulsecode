@@ -169,25 +169,35 @@ describe("retrieval settings screen", () => {
     mockState.statusRefetch.mockReset();
   });
 
+  function selectWorkspace(id = "ws-1") {
+    fireEvent.change(screen.getByTestId("retrieval-workspace-input-select"), {
+      target: { value: id },
+    });
+  }
+
   it("renders the registered workspaces in the dropdown", () => {
     renderScreen();
     expect(screen.getByText("Proj — /work/proj")).toBeInTheDocument();
   });
 
-  it("resolves the current workspace and shows the normalization hint", async () => {
+  it("starts with no workspace selected so the user picks one", () => {
     renderScreen();
+    expect(
+      screen.getByTestId("retrieval-workspace-empty-hint"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("retrieval-status-state"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("resolves the selected workspace and shows the normalization hint", async () => {
+    renderScreen();
+    selectWorkspace();
     await waitFor(() => expect(mockState.resolveCalls).toContain("ws-1"));
     expect(screen.getByTestId("retrieval-resolve-hint")).toBeInTheDocument();
   });
 
   it("sends a typed absolute path to resolve and notes the normalized root", async () => {
-    mockState.resolveData = {
-      project_root: "/work/proj",
-      mode: "git",
-      registered: ["/work/proj"],
-      exists: true,
-      is_git: true,
-    };
     renderScreen();
 
     fireEvent.change(screen.getByTestId("retrieval-workspace-input"), {
@@ -205,6 +215,7 @@ describe("retrieval settings screen", () => {
   it("shows an inline resolve error without blocking the status view", () => {
     mockState.resolveError = true;
     renderScreen();
+    selectWorkspace();
 
     expect(screen.getByTestId("retrieval-resolve-error")).toBeInTheDocument();
     // The status panel still renders alongside the resolve error.
@@ -214,6 +225,7 @@ describe("retrieval settings screen", () => {
   it("triggers a background build when the index is absent", async () => {
     mockState.status = { ...mockState.status, state: "absent" };
     renderScreen();
+    selectWorkspace();
 
     await waitFor(() =>
       expect(screen.getByTestId("retrieval-ensure-button")).not.toBeDisabled(),
@@ -225,6 +237,7 @@ describe("retrieval settings screen", () => {
   it("disables the build button while the index is building", async () => {
     mockState.status = { ...mockState.status, state: "building" };
     renderScreen();
+    selectWorkspace();
 
     await waitFor(() =>
       expect(screen.getByTestId("retrieval-ensure-button")).toBeDisabled(),
@@ -242,6 +255,7 @@ describe("retrieval settings screen", () => {
       is_git: false,
     };
     renderScreen();
+    selectWorkspace();
 
     await waitFor(() =>
       expect(screen.getByTestId("retrieval-ensure-button")).toBeDisabled(),

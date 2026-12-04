@@ -88,7 +88,7 @@ describe("retrieval index status error handling", () => {
     useErrorMessageStore.getState().removeErrorMessage();
   });
 
-  it("surfaces a status load failure on the global error banner", async () => {
+  it("keeps a status load failure on the query instead of the global banner", async () => {
     isHttpErrorMock.mockReturnValue(true);
     statusMock.mockRejectedValue(httpError("index metadata is corrupt"));
 
@@ -97,11 +97,8 @@ describe("retrieval index status error handling", () => {
     );
 
     await waitFor(() => expect(result.current.isError).toBe(true));
-    await waitFor(() =>
-      expect(useErrorMessageStore.getState().errorMessage).toBe(
-        "index metadata is corrupt",
-      ),
-    );
+    // Status errors render inline on the settings page, never on the global banner.
+    expect(useErrorMessageStore.getState().errorMessage).toBeNull();
   });
 
   it("surfaces a rebuild failure on the global error banner", async () => {

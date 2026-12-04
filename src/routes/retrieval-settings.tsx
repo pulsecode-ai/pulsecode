@@ -1,19 +1,10 @@
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type Key,
-} from "react";
+import { useCallback, useMemo, useRef, useState, type Key } from "react";
 import { useTranslation } from "react-i18next";
-import { Database } from "lucide-react";
+import { CircleHelp, Database } from "lucide-react";
 import { I18nKey } from "#/i18n/declaration";
-import { useActiveConversation } from "#/hooks/query/use-active-conversation";
 import { useDebounce } from "#/hooks/use-debounce";
 import { useLocalWorkspaces } from "#/hooks/query/use-local-workspaces";
 import {
-  getDefaultRetrievalWorkspace,
   useRetrievalCancel,
   useRetrievalEnsure,
   useRetrievalIndexStatus,
@@ -38,12 +29,22 @@ import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
  * workspace by id (the server resolves ids); a typed absolute path is sent
  * as-is so unregistered directories can still be indexed.
  */
+function HelpHint({ text, testId }: { text: string; testId: string }) {
+  return (
+    <span
+      role="img"
+      aria-label={text}
+      title={text}
+      data-testid={testId}
+      className="absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full bg-surface-raised text-muted shadow-sm hover:text-content"
+    >
+      <CircleHelp className="size-3.5" aria-hidden />
+    </span>
+  );
+}
+
 function RetrievalSettingsScreen() {
   const { t } = useTranslation("openhands");
-  const { data: conversation } = useActiveConversation();
-  const conversationWorkspace = conversation?.workspace?.working_dir;
-  const fallbackWorkspace =
-    conversationWorkspace ?? getDefaultRetrievalWorkspace();
 
   const { data: workspacesData } = useLocalWorkspaces();
   const workspaces = useMemo(
@@ -82,29 +83,6 @@ function RetrievalSettingsScreen() {
   );
   const rawWorkspaceText = selectedWorkspace?.path ?? selectedKey ?? customPath;
 
-  // Adopt the conversation/default workspace once it is known and upgrade a
-  // path selection to the matching registered id when the workspace list
-  // arrives (the list loads asynchronously, possibly after the default path is
-  // resolved). An explicit custom path that matches nothing is left untouched.
-  useEffect(() => {
-    if (selectedKey && workspaces.some((w) => w.id === selectedKey)) return;
-    const candidate =
-      selectedKey && !workspaces.some((w) => w.id === selectedKey)
-        ? selectedKey
-        : customPath || fallbackWorkspace;
-    if (!candidate) return;
-
-    const match = workspaces.find((w) => w.path === candidate);
-    if (match) {
-      setSelectedKey(match.id);
-      setCustomPath("");
-      return;
-    }
-    if (!selectedKey && !customPath && fallbackWorkspace) {
-      setSelectedKey(fallbackWorkspace);
-    }
-  }, [fallbackWorkspace, workspaces, selectedKey, customPath]);
-
   const handleSelectionChange = useCallback(
     (key: Key | null) => {
       const id = key ? String(key) : null;
@@ -132,6 +110,7 @@ function RetrievalSettingsScreen() {
     data: status,
     isLoading,
     isError,
+    error: statusError,
     refetch,
   } = useRetrievalIndexStatus(debouncedWorkspace);
 
@@ -155,6 +134,13 @@ function RetrievalSettingsScreen() {
   const resolveErrorText = (() => {
     if (!isResolveError) return null;
     const raw = getRetrievalErrorMessage(resolveQuery.error);
+    const knownValues = Object.values(I18nKey) as string[];
+    return knownValues.includes(raw) ? t(raw as I18nKey) : raw;
+  })();
+
+  const statusErrorText = (() => {
+    if (!isError) return null;
+    const raw = getRetrievalErrorMessage(statusError);
     const knownValues = Object.values(I18nKey) as string[];
     return knownValues.includes(raw) ? t(raw as I18nKey) : raw;
   })();
@@ -250,11 +236,21 @@ function RetrievalSettingsScreen() {
       </div>
 
       <section className="rounded-md border border-border bg-surface-raised p-4">
-        {isLoading ? (
+        {!debouncedWorkspace ? (
+          <p
+            className="text-sm text-muted"
+            data-testid="retrieval-workspace-empty-hint"
+          >
+            {t(I18nKey.RETRIEVAL$SETTINGS_WORKSPACE_SELECT_PLACEHOLDER)}
+          </p>
+        ) : isLoading ? (
           <p className="text-sm text-muted">…</p>
         ) : isError ? (
-          <p className="text-sm text-danger">
-            {t(I18nKey.RETRIEVAL$SETTINGS_LOAD_FAILED)}
+          <p
+            className="text-sm text-danger"
+            data-testid="retrieval-status-error"
+          >
+            {statusErrorText}
           </p>
         ) : status ? (
           <div className="grid gap-3">
@@ -325,41 +321,53 @@ function RetrievalSettingsScreen() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <BrandButton
-                testId="retrieval-ensure-button"
-                type="button"
-                variant={canEnsure ? "primary" : "secondary"}
-                isDisabled={
-                  isEnsuring ||
-                  isBuilding ||
-                  resolveMissing ||
-                  !debouncedWorkspace.trim()
-                }
-                aria-busy={isEnsuring}
-                onClick={() => ensure()}
-              >
-                {isBuilding || isEnsuring
-                  ? t(I18nKey.RETRIEVAL$SETTINGS_ENSURING)
-                  : t(I18nKey.RETRIEVAL$SETTINGS_ENSURE)}
-              </BrandButton>
-              <BrandButton
-                testId="retrieval-rebuild-button"
-                type="button"
-                variant="secondary"
-                isDisabled={
-                  isRebuilding ||
-                  isCancelling ||
-                  resolveMissing ||
-                  !debouncedWorkspace.trim()
-                }
-                aria-busy={isRebuilding}
-                onClick={() => {
-                  rebuild();
-                  refetch();
-                }}
-              >
-                {t(I18nKey.RETRIEVAL$SETTINGS_REBUILD)}
-              </BrandButton>
+              <div className="relative inline-flex">
+                <BrandButton
+                  testId="retrieval-ensure-button"
+                  type="button"
+                  variant={canEnsure ? "primary" : "secondary"}
+                  isDisabled={
+                    isEnsuring ||
+                    isBuilding ||
+                    resolveMissing ||
+                    !debouncedWorkspace.trim()
+                  }
+                  aria-busy={isEnsuring}
+                  onClick={() => ensure()}
+                >
+                  {isBuilding || isEnsuring
+                    ? t(I18nKey.RETRIEVAL$SETTINGS_ENSURING)
+                    : t(I18nKey.RETRIEVAL$SETTINGS_ENSURE)}
+                </BrandButton>
+                <HelpHint
+                  testId="retrieval-ensure-help"
+                  text={t(I18nKey.RETRIEVAL$SETTINGS_ENSURE_HELP)}
+                />
+              </div>
+              <div className="relative inline-flex">
+                <BrandButton
+                  testId="retrieval-rebuild-button"
+                  type="button"
+                  variant="secondary"
+                  isDisabled={
+                    isRebuilding ||
+                    isCancelling ||
+                    resolveMissing ||
+                    !debouncedWorkspace.trim()
+                  }
+                  aria-busy={isRebuilding}
+                  onClick={() => {
+                    rebuild();
+                    refetch();
+                  }}
+                >
+                  {t(I18nKey.RETRIEVAL$SETTINGS_REBUILD)}
+                </BrandButton>
+                <HelpHint
+                  testId="retrieval-rebuild-help"
+                  text={t(I18nKey.RETRIEVAL$SETTINGS_REBUILD_HELP)}
+                />
+              </div>
               <BrandButton
                 testId="retrieval-cancel-button"
                 type="button"
