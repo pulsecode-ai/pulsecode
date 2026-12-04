@@ -1840,7 +1840,7 @@ async function main(options = {}) {
     // because first-launch on a fresh machine runs `uvx` to download Python
     // and install `openhands-agent-server` from PyPI, which can take much
     // longer than 60 s on a slow network.
-    agentServerReadyTimeoutMs = 60_000,
+    agentServerReadyTimeoutMs = 900_000,
     // Optional `(name, line, level)` callback that receives every service log
     // line (stdout, stderr, and lifecycle events) emitted by any spawned
     // backend process. Used by the Electron loading screen to surface uvx

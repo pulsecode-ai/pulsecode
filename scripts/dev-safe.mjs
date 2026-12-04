@@ -45,7 +45,7 @@ const DEFAULT_BACKEND_PORT = SHARED_DEFAULTS.ports.agentServer;
 // or the advertised URL and the route that serves it disagree.
 export const VSCODE_BASE_PATH = SHARED_DEFAULTS.paths.vscodeBasePath;
 const DEFAULT_VITE_PORT = 3001;
-const DEFAULT_WAIT_TIMEOUT_MS = 30_000;
+const DEFAULT_WAIT_TIMEOUT_MS = 900_000;
 const DEFAULT_AGENT_SERVER_PACKAGE = SHARED_DEFAULTS.packages.agentServer;
 const AGENT_SERVER_GIT_REPO = "https://github.com/OpenHands/software-agent-sdk";
 const LOCAL_AGENT_SERVER_SUBDIRS = [
@@ -515,21 +515,26 @@ export function buildAgentServerCommand(env = process.env) {
         `OH_AGENT_SERVER_LOCAL_PATH must be an absolute path, got: ${localPath}`,
       );
     }
-    uvxArgs.push(
-      "--reinstall",
-      "--from",
-      path.join(localPath, "openhands-agent-server"),
-      "--with-editable",
-      path.join(localPath, "openhands-sdk"),
-      "--with-editable",
-      path.join(localPath, "openhands-tools"),
-      "--with-editable",
-      path.join(localPath, "openhands-workspace"),
-      "--with",
-      AGENT_SERVER_POSTHOG_CONSTRAINT,
-      "agent-server",
-    );
-    source = `local (${localPath})`;
+    // Run the local workspace through its own .venv via `uv run` instead of
+    // uvx. uvx rebuilds a throwaway tool environment that can resolve a
+    // different openhands-sdk build than the workspace .venv, which breaks
+    // decryption of persisted settings/secrets (the cached build's cipher can
+    // differ from the workspace source). The workspace .venv is the source of
+    // truth and already has every dependency installed.
+    return {
+      command: "uv",
+      args: [
+        "run",
+        "--frozen",
+        "--no-dev",
+        "--project",
+        localPath,
+        "agent-server",
+        "--import-modules",
+        AGENT_SERVER_IMPORT_MODULES,
+      ],
+      source: `local venv (${localPath})`,
+    };
   } else if (gitRef) {
     // Use git ref with subdirectory syntax for uv workspace monorepo.
     // The software-agent-sdk repo has packages in subdirectories:
