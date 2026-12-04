@@ -16,7 +16,8 @@ import { useConversationStore } from "#/stores/conversation-store";
 
 // The launch failure path is exercised end to end: the real composer, the real
 // conversation store, the real toast handlers and the app's query client (with
-// its global error toasts). Only the network-facing services are mocked.
+// its global error toasts). Only the network-facing services and the workspace
+// picker that now gates local launches are mocked.
 
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -63,6 +64,33 @@ vi.mock("#/hooks/query/use-conversation-workspace", () => ({
 
 vi.mock("#/hooks/use-tracking", () => ({
   useTracking: () => ({ trackConversationCreated: vi.fn() }),
+}));
+
+// Local launches must pick a workspace first: submitting now opens this
+// dialog, so mirror its contract (onConfirm then onClose) and confirm a folder
+// before the create is attempted.
+vi.mock("#/components/features/home/open-workspace-dialog", () => ({
+  OpenWorkspaceDialog: ({
+    isOpen,
+    onClose,
+    onConfirm,
+  }: {
+    isOpen: boolean;
+    onClose: () => void;
+    onConfirm: (workspace: { id: string; name: string; path: string }) => void;
+  }) =>
+    isOpen ? (
+      <button
+        type="button"
+        data-testid="confirm-workspace"
+        onClick={() => {
+          onConfirm({ id: "/p/app", name: "app", path: "/p/app" });
+          onClose();
+        }}
+      >
+        confirm workspace
+      </button>
+    ) : null,
 }));
 
 // The composer's model/profile controls and the automation sections below it
@@ -119,7 +147,14 @@ async function submitPrompt() {
   const input = await screen.findByTestId("chat-input");
   input.textContent = PROMPT;
   fireEvent.input(input);
-  await userEvent.setup().click(screen.getByTestId("submit-button"));
+  const user = userEvent.setup();
+  await user.click(screen.getByTestId("submit-button"));
+  // Local backends require a workspace before the create is attempted, so the
+  // first submit opens the picker; confirm one to reach the launch path these
+  // tests exercise.
+  if (backendState.kind === "local") {
+    await user.click(await screen.findByTestId("confirm-workspace"));
+  }
   return input;
 }
 

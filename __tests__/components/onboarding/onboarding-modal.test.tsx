@@ -165,6 +165,50 @@ vi.mock(
   }),
 );
 
+// Say Hello now requires a workspace before the composer appears. Stub the
+// picker (the real form's network surface is covered by its own test) with a
+// button that confirms a deterministic workspace.
+vi.mock(
+  "#/components/features/home/workspace-selection-form",
+  async () => {
+    const React = await import("react");
+    return {
+      WorkspaceSelectionForm: ({
+        onConfirm,
+      }: {
+        onConfirm: (workspace: {
+          id: string;
+          name: string;
+          path: string;
+        }) => void;
+      }) =>
+        React.createElement(
+          "button",
+          {
+            type: "button",
+            "data-testid": "select-onboarding-workspace",
+            onClick: () =>
+              onConfirm({
+                id: "/workspace/pulse-project",
+                name: "pulse-project",
+                path: "/workspace/pulse-project",
+              }),
+          },
+          "select workspace",
+        ),
+    };
+  },
+);
+
+vi.mock("#/hooks/query/use-conversation-workspace", () => ({
+  useConversationWorkspace: () => ({
+    isolated: false,
+    dockerSelectable: false,
+    serverInfoLoading: false,
+    unsupportedMessage: null,
+  }),
+}));
+
 vi.mock("#/hooks/use-is-creating-conversation", () => ({
   useIsCreatingConversation: () => false,
 }));
@@ -211,6 +255,21 @@ async function clickLlmNext(user: ReturnType<typeof userEvent.setup>) {
   const next = screen.getByTestId("onboarding-llm-next");
   await waitFor(() => expect(next).toBeEnabled());
   await user.click(next);
+}
+
+// Say Hello is two-phase: confirm a workspace, then the composer renders.
+async function selectSayHelloWorkspace(
+  user: ReturnType<typeof userEvent.setup>,
+) {
+  await waitFor(() =>
+    expect(
+      screen.getByTestId("select-onboarding-workspace"),
+    ).toBeInTheDocument(),
+  );
+  await user.click(screen.getByTestId("select-onboarding-workspace"));
+  await waitFor(() =>
+    expect(screen.getByTestId("onboarding-hello-input")).toBeInTheDocument(),
+  );
 }
 
 async function completeAgentStep(user: ReturnType<typeof userEvent.setup>) {
@@ -859,10 +918,12 @@ describe("OnboardingModal", () => {
     expect(settings.contains(next)).toBe(false);
   });
 
-  it("shows the Say Hello OR separator and recommended automations on Cloud", () => {
+  it("shows the Say Hello OR separator and recommended automations on Cloud", async () => {
     seedCloudBackend();
+    const user = userEvent.setup();
 
-    renderModal();
+    renderModal(vi.fn(), { initialStep: 3 });
+    await selectSayHelloWorkspace(user);
 
     expect(
       screen.getByTestId("onboarding-hello-or-separator"),
@@ -1014,6 +1075,7 @@ describe("OnboardingModal", () => {
     await waitForConfiguredBackendToBeSkipped();
     await completeAgentStep(user);
     await clickLlmNext(user);
+    await selectSayHelloWorkspace(user);
 
     const helloInput = screen.getByTestId(
       "onboarding-hello-input",
@@ -1045,6 +1107,7 @@ describe("OnboardingModal", () => {
         "true",
       ),
     );
+    await selectSayHelloWorkspace(user);
 
     const helloInput = screen.getByTestId("onboarding-hello-input");
     const recommendations = screen.getByTestId(
@@ -1176,6 +1239,7 @@ describe("OnboardingModal", () => {
           "true",
         ),
       );
+      await selectSayHelloWorkspace(user);
 
       // Act: launch from the final step. The stubbed recommended-automation
       // launcher invokes the same onLaunched completion callback as Say Hello.

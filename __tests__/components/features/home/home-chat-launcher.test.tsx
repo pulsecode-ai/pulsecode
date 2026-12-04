@@ -579,7 +579,44 @@ describe("HomeChatLauncher", () => {
     ).toBeInTheDocument();
   });
 
-  it("creates a conversation with just the typed query and navigates when no workspace is selected", async () => {
+  it("asks for a workspace instead of creating from scratch on a local backend", async () => {
+    const createSpy = vi
+      .spyOn(AgentServerConversationService, "createConversation")
+      .mockResolvedValue(makeConversationResponse());
+
+    renderLauncher();
+    const user = userEvent.setup();
+
+    // No workspace selected: the send opens the picker and creates nothing.
+    await user.click(screen.getByTestId("stub-chat-submit"));
+
+    expect(
+      await screen.findByTestId("stub-workspace-dialog-confirm"),
+    ).toBeInTheDocument();
+    expect(createSpy).not.toHaveBeenCalled();
+    expect(mockNavigate).not.toHaveBeenCalled();
+
+    // Confirming a workspace replays the parked prompt with its working dir.
+    await user.click(screen.getByTestId("stub-workspace-dialog-confirm"));
+
+    await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+    expect(createSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        initialUserMsg: "hello world",
+        metadata: null,
+        workingDirOverride: "/p/app",
+        workspaceMode: "local_repo",
+      }),
+    );
+    await waitFor(() =>
+      expect(mockNavigate).toHaveBeenCalledWith("/conversations/conv-abc"),
+    );
+  });
+
+  it("creates from scratch without a workspace on an isolated local backend", async () => {
+    // Isolated backends own their workspace, so the picker is skipped and the
+    // create proceeds with no host working dir (the pre-existing behavior).
+    mockIsolated = true;
     const createSpy = vi
       .spyOn(AgentServerConversationService, "createConversation")
       .mockResolvedValue(makeConversationResponse());
@@ -589,18 +626,14 @@ describe("HomeChatLauncher", () => {
 
     await user.click(screen.getByTestId("stub-chat-submit"));
 
+    expect(
+      screen.queryByTestId("stub-workspace-dialog-confirm"),
+    ).not.toBeInTheDocument();
     await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
-    expect(mockMarkAutomationSetupHandoff).not.toHaveBeenCalled();
-
-    expect(createSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        initialUserMsg: "hello world",
-        metadata: null,
-      }),
-    );
-    await waitFor(() =>
-      expect(mockNavigate).toHaveBeenCalledWith("/conversations/conv-abc"),
-    );
+    expect(createSpy.mock.calls[0][0]).toMatchObject({
+      initialUserMsg: "hello world",
+      workingDirOverride: undefined,
+    });
   });
 
   it("disables the chat input and won't create a conversation when no LLM is configured", async () => {
@@ -830,12 +863,21 @@ describe("HomeChatLauncher", () => {
     );
     await user.click(screen.getByTestId("stub-chat-submit"));
 
+    // The Docker runtime is picked, but a local launch still needs a folder,
+    // so the send defers to the workspace picker before creating anything.
+    expect(createSpy).not.toHaveBeenCalled();
+    await user.click(
+      await screen.findByTestId("stub-workspace-dialog-confirm"),
+    );
+
     await waitFor(() =>
       expect(createSpy).toHaveBeenCalledWith(
-        expect.objectContaining({ workspaceMode: "docker_container" }),
+        expect.objectContaining({
+          workspaceMode: "docker_container",
+          workingDirOverride: "/p/app",
+        }),
       ),
     );
-    expect(createSpy.mock.calls[0][0]).not.toHaveProperty("workingDir");
   });
 
   it("keeps a remembered Docker mode while server_info is still loading", async () => {
@@ -1165,6 +1207,11 @@ describe("HomeChatLauncher", () => {
 
     renderLauncher();
     const user = userEvent.setup();
+    // A workspace is mandatory before a local send is launched.
+    await user.click(screen.getByTestId("open-workspace-button"));
+    await user.click(
+      await screen.findByTestId("stub-workspace-dialog-confirm"),
+    );
     await user.click(screen.getByTestId("stub-chat-submit"));
 
     await waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
@@ -1190,6 +1237,10 @@ describe("HomeChatLauncher", () => {
 
     renderLauncher();
     const user = userEvent.setup();
+    await user.click(screen.getByTestId("open-workspace-button"));
+    await user.click(
+      await screen.findByTestId("stub-workspace-dialog-confirm"),
+    );
     await user.click(screen.getByTestId("stub-chat-submit"));
 
     await waitFor(() => expect(mockDisplayErrorToast).toHaveBeenCalled());
@@ -1326,6 +1377,12 @@ describe("HomeChatLauncher", () => {
         .mockResolvedValue(makeConversationResponse());
 
       renderLauncher();
+
+      // Local sends need a workspace before they can launch.
+      await userEvent.click(screen.getByTestId("open-workspace-button"));
+      await userEvent.click(
+        await screen.findByTestId("stub-workspace-dialog-confirm"),
+      );
 
       await prepare();
       await userEvent.click(screen.getByTestId("stub-chat-submit"));

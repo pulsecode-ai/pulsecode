@@ -68,6 +68,18 @@ const CREATING_TOAST_DELAY_MS = 600;
 // Once shown, how long it stays up at least, so it never flashes.
 const CREATING_TOAST_MIN_VISIBLE_MS = 700;
 
+/**
+ * A local send that arrived before a workspace was picked. It is parked here
+ * while the workspace dialog is open and replayed with the chosen workspace
+ * on confirm, so the prompt and its attachments survive the detour.
+ */
+interface PendingHomeLaunch {
+  message: string;
+  images: File[];
+  files: File[];
+  imagesMarkedUploadAsFile: string[];
+}
+
 export function HomeChatLauncher() {
   const { t } = useTranslation("openhands");
   const { backend, orgId } = useActiveBackend();
@@ -76,6 +88,7 @@ export function HomeChatLauncher() {
   const currentOwner = useRef(ownerKey);
   currentOwner.current = ownerKey;
   const launchInFlight = useRef(false);
+  const pendingLaunchRef = useRef<PendingHomeLaunch | null>(null);
   const [pendingLaunchId, setPendingLaunchId] = useState<string | null>(null);
   const launch = useConversationLaunchStore((state) =>
     pendingLaunchId ? state.launches[pendingLaunchId] : null,
@@ -173,16 +186,18 @@ export function HomeChatLauncher() {
 
   const hasSelection = isLocal ? !!pendingWorkspace : !!repositorySelection;
 
-  const handleSubmit = (message: string) => {
+  // Builds the create payload and owns the whole launch lifecycle (cloud
+  // launch store, inline startup progress, toasts, navigation, failure
+  // recovery). Called directly for cloud/isolated sends, and from the
+  // workspace dialog's confirm for local sends that had to await a folder.
+  const performLaunch = (
+    message: string,
+    workspace: LocalWorkspace | null,
+    attachments: PendingHomeLaunch,
+  ) => {
     const trimmed = message.trim();
-    const hasAttachments = images.length > 0 || files.length > 0;
-    if ((!trimmed && !hasAttachments) || isCreating || launchInFlight.current)
-      return;
-
-    // Safety net: the input is disabled when there's no usable LLM, but never
-    // create a conversation that can't run (it would fail with a cryptic
-    // API-key error on the first turn).
-    if (llmBlocked) return;
+    const hasAttachments =
+      attachments.images.length > 0 || attachments.files.length > 0;
 
     launchInFlight.current = true;
     const ownsLaunch = () =>
@@ -192,12 +207,12 @@ export function HomeChatLauncher() {
           backendId: backend.id,
           orgId: orgId ?? null,
           message,
-          files: [...images, ...files],
+          files: [...attachments.images, ...attachments.files],
           attachments: {
             content: message,
-            images: [...images],
-            files: [...files],
-            imagesMarkedUploadAsFile: [...imagesMarkedUploadAsFile],
+            images: [...attachments.images],
+            files: [...attachments.files],
+            imagesMarkedUploadAsFile: [...attachments.imagesMarkedUploadAsFile],
           },
         })
       : null;
@@ -207,13 +222,13 @@ export function HomeChatLauncher() {
     }
 
     const attachmentSnapshot = {
-      images: [...images],
-      files: [...files],
+      images: [...attachments.images],
+      files: [...attachments.files],
     };
 
-    // Workspace/repo are optional — match the "Start from scratch" flow which
-    // creates a conversation with no working dir and no repo. Build the
-    // payload from whatever is selected.
+    // Cloud conversations may still start from scratch, and isolated local
+    // backends own their workspace. A plain local launch has already been
+    // routed through the workspace picker, so `workspace` is set here.
     // When attachments are present the first user message is sent afterward
     // via sendMessageWithAttachments / flushPendingTaskAttachments. Passing
     // query here would create a duplicate text-only initial_message.
@@ -229,14 +244,15 @@ export function HomeChatLauncher() {
     // (`HOME$ISOLATED_WORKSPACE_NOTICE`) and the user sees an error toast for a
     // selection they may not have noticed. Creation proceeds isolated instead;
     // the launcher still offers an explicit "clear" affordance for the UI.
-    if (isLocal && pendingWorkspace && !isolated) {
+    if (isLocal && workspace && !isolated) {
       variables = {
         ...variables,
-        workingDir: pendingWorkspace.path,
+        workingDir: workspace.path,
         workspaceMode: effectiveWorkspaceMode,
       };
     } else if (isLocal && effectiveWorkspaceMode === "docker_container") {
-      // No workspace: the container gets its own, so only the runtime is sent.
+      // Isolated backend: the container gets its own workspace, so only the
+      // runtime is sent.
       variables = { ...variables, workspaceMode: effectiveWorkspaceMode };
     } else if (!isLocal && repositorySelection) {
       variables = {
@@ -345,14 +361,16 @@ export function HomeChatLauncher() {
               content: trimmed,
               images: attachmentSnapshot.images,
               files: attachmentSnapshot.files,
-              imagesMarkedUploadAsFile: [...imagesMarkedUploadAsFile],
+              imagesMarkedUploadAsFile: [
+                ...attachments.imagesMarkedUploadAsFile,
+              ],
             });
             if (ownsLaunch()) clearAllFiles();
             await enqueueHomeTaskPendingMessage({
               conversationId: targetConversationId,
               text: trimmed,
               images: attachmentSnapshot.images,
-              imagesMarkedUploadAsFile,
+              imagesMarkedUploadAsFile: attachments.imagesMarkedUploadAsFile,
             });
             if (clientLaunchId) {
               openAutomationSetupMode(targetConversationId);
@@ -372,7 +390,7 @@ export function HomeChatLauncher() {
                 content: trimmed,
                 images: attachmentSnapshot.images,
                 files: attachmentSnapshot.files,
-                imagesMarkedUploadAsFile,
+                imagesMarkedUploadAsFile: attachments.imagesMarkedUploadAsFile,
                 t,
               });
               if (ownsLaunch()) clearAllFiles();
@@ -436,6 +454,60 @@ export function HomeChatLauncher() {
         launchInFlight.current = false;
       }
     })();
+  };
+
+  // Entry point from the composer. Local, non-isolated backends must launch
+  // inside a workspace: an unselected send is parked and the workspace picker
+  // opens instead of creating a from-scratch conversation with no working dir.
+  // The dialog's confirm replays the parked send with the chosen folder.
+  const handleSubmit = (message: string) => {
+    const trimmed = message.trim();
+    const imagesSnapshot = [...images];
+    const filesSnapshot = [...files];
+    const hasAttachments =
+      imagesSnapshot.length > 0 || filesSnapshot.length > 0;
+    if ((!trimmed && !hasAttachments) || isCreating || launchInFlight.current)
+      return;
+
+    // Safety net: the input is disabled when there's no usable LLM, but never
+    // create a conversation that can't run (it would fail with a cryptic
+    // API-key error on the first turn).
+    if (llmBlocked) return;
+
+    const snapshot: PendingHomeLaunch = {
+      message,
+      images: imagesSnapshot,
+      files: filesSnapshot,
+      imagesMarkedUploadAsFile: [...imagesMarkedUploadAsFile],
+    };
+
+    if (isLocal && !isolated && !pendingWorkspace) {
+      pendingLaunchRef.current = snapshot;
+      setIsDialogOpen(true);
+      return;
+    }
+
+    performLaunch(message, pendingWorkspace, snapshot);
+  };
+
+  // Escaping the dialog without picking a folder hands the parked prompt back
+  // to the composer instead of silently dropping it.
+  const closeWorkspaceDialog = () => {
+    setIsDialogOpen(false);
+    const pending = pendingLaunchRef.current;
+    if (!pending) return;
+    pendingLaunchRef.current = null;
+    restoreMessageToInputIfEmpty(pending.message);
+  };
+
+  const handleWorkspaceConfirmed = (workspace: LocalWorkspace) => {
+    setPendingWorkspace(workspace);
+    const pending = pendingLaunchRef.current;
+    if (!pending) return;
+    // Clear the parked send before the dialog's own onClose fires so closing
+    // does not try to restore a prompt that is now being launched.
+    pendingLaunchRef.current = null;
+    performLaunch(pending.message, workspace, pending);
   };
 
   // Without this wrapper a `/model NAME` typed here would become the first
@@ -613,8 +685,8 @@ export function HomeChatLauncher() {
       {isLocal ? (
         <OpenWorkspaceDialog
           isOpen={isDialogOpen}
-          onClose={() => setIsDialogOpen(false)}
-          onConfirm={setPendingWorkspace}
+          onClose={closeWorkspaceDialog}
+          onConfirm={handleWorkspaceConfirmed}
         />
       ) : (
         <OpenRepositoryDialog
