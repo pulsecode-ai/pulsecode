@@ -297,7 +297,7 @@ describe("App root agent-server availability guard", () => {
       screen.queryByTestId("manage-backends-modal"),
     ).not.toBeInTheDocument();
     // No Local backend should have been seeded into the registry.
-    expect(window.localStorage.getItem("openhands-backends")).toBeNull();
+    expect(window.localStorage.getItem("pulsecode-backends")).toBeNull();
   });
 
   it("shows first-run onboarding when locked to Cloud with a stale persisted Local backend", async () => {
@@ -308,7 +308,7 @@ describe("App root agent-server availability guard", () => {
     delete (window as unknown as Record<string, unknown>)
       .__AGENT_CANVAS_SESSION_API_KEY__;
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([
         {
           id: "default-local",
@@ -320,7 +320,7 @@ describe("App root agent-server availability guard", () => {
       ]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: "default-local", orgId: null }),
     );
     __resetActiveStoreForTests();
@@ -348,7 +348,7 @@ describe("App root agent-server availability guard", () => {
     delete (window as unknown as Record<string, unknown>)
       .__AGENT_CANVAS_SESSION_API_KEY__;
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([
         {
           id: "user-added-local",
@@ -360,7 +360,7 @@ describe("App root agent-server availability guard", () => {
       ]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: "user-added-local", orgId: null }),
     );
     __resetActiveStoreForTests();
@@ -412,11 +412,11 @@ describe("App root agent-server availability guard", () => {
       kind: "cloud",
     };
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([otherCloud]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: otherCloud.id, orgId: null }),
     );
     __resetActiveStoreForTests();
@@ -511,7 +511,7 @@ describe("App root agent-server availability guard", () => {
     window.localStorage.clear();
     window.localStorage.setItem(ONBOARDING_COMPLETED_STORAGE_KEY, "1");
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([
         {
           id: "mars-session-1",
@@ -525,7 +525,7 @@ describe("App root agent-server availability guard", () => {
       ]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: "mars-session-1", orgId: null }),
     );
     __resetActiveStoreForTests();
@@ -551,7 +551,7 @@ describe("App root agent-server availability guard", () => {
     window.localStorage.clear();
     window.localStorage.setItem(ONBOARDING_COMPLETED_STORAGE_KEY, "1");
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([
         {
           id: "plain-local",
@@ -563,7 +563,7 @@ describe("App root agent-server availability guard", () => {
       ]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: "plain-local", orgId: null }),
     );
     __resetActiveStoreForTests();
@@ -658,15 +658,15 @@ describe("App root agent-server availability guard", () => {
       kind: "cloud",
     };
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([cloudBackend]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: cloudBackend.id, orgId: null }),
     );
     window.sessionStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: cloudBackend.id, orgId: null }),
     );
     window.localStorage.setItem(ONBOARDING_COMPLETED_STORAGE_KEY, "1");
@@ -702,15 +702,15 @@ describe("App root agent-server availability guard", () => {
       kind: "cloud",
     };
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([cloudBackend]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: cloudBackend.id, orgId: null }),
     );
     window.sessionStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: cloudBackend.id, orgId: null }),
     );
     window.localStorage.setItem(ONBOARDING_COMPLETED_STORAGE_KEY, "1");
@@ -955,11 +955,11 @@ describe("App root agent-server availability guard", () => {
       kind: "cloud",
     };
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([lockedCloud]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: lockedCloud.id, orgId: null }),
     );
     // The onboarding modal's onClose (markCompleted) sets this right

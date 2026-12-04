@@ -10,8 +10,8 @@ import type {
   BackendSelection,
 } from "./types";
 
-export const BACKENDS_STORAGE_KEY = "openhands-backends";
-export const ACTIVE_BACKEND_STORAGE_KEY = "openhands-active-backend";
+export const BACKENDS_STORAGE_KEY = "pulsecode-backends";
+export const ACTIVE_BACKEND_STORAGE_KEY = "pulsecode-active-backend";
 
 function isValidKind(value: unknown): value is BackendKind {
   return value === "local" || value === "cloud";

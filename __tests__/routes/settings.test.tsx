@@ -275,7 +275,7 @@ describe("settings route", () => {
 
         const backendId = `${backendKind}-backend`;
         window.localStorage.setItem(
-          "openhands-backends",
+          "pulsecode-backends",
           JSON.stringify([
             {
               id: backendId,
@@ -290,7 +290,7 @@ describe("settings route", () => {
           ]),
         );
         window.localStorage.setItem(
-          "openhands-active-backend",
+          "pulsecode-active-backend",
           JSON.stringify({ backendId, orgId: null }),
         );
         setRegisteredBackends(readStoredBackends());

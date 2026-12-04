@@ -42,7 +42,7 @@ describe("useTelemetry", () => {
   });
 
   it("returns granted consent when already granted in localStorage", () => {
-    localStorage.setItem("openhands-telemetry-consent", "granted");
+    localStorage.setItem("pulsecode-telemetry-consent", "granted");
 
     const { result } = renderHook(() => useTelemetry());
 
@@ -52,7 +52,7 @@ describe("useTelemetry", () => {
   });
 
   it("returns denied consent when already denied in localStorage", () => {
-    localStorage.setItem("openhands-telemetry-consent", "denied");
+    localStorage.setItem("pulsecode-telemetry-consent", "denied");
 
     const { result } = renderHook(() => useTelemetry());
 
@@ -100,7 +100,7 @@ describe("useTelemetry", () => {
     expect(result.current.consent).toBe("granted");
     expect(result.current.isEnabled).toBe(true);
     expect(result.current.showConsentPrompt).toBe(false);
-    expect(localStorage.getItem("openhands-telemetry-consent")).toBe("granted");
+    expect(localStorage.getItem("pulsecode-telemetry-consent")).toBe("granted");
   });
 
   it("denies consent and disables telemetry", async () => {
@@ -113,7 +113,7 @@ describe("useTelemetry", () => {
     expect(result.current.consent).toBe("denied");
     expect(result.current.isEnabled).toBe(false);
     expect(result.current.showConsentPrompt).toBe(false);
-    expect(localStorage.getItem("openhands-telemetry-consent")).toBe("denied");
+    expect(localStorage.getItem("pulsecode-telemetry-consent")).toBe("denied");
   });
 
   it("reacts to consent changes outside the hook", async () => {
@@ -129,7 +129,7 @@ describe("useTelemetry", () => {
   });
 
   it("track function does nothing when consent is not granted", () => {
-    localStorage.setItem("openhands-telemetry-first-use", "true"); // Skip install tracking
+    localStorage.setItem("pulsecode-telemetry-first-use", "true"); // Skip install tracking
     vi.clearAllMocks();
 
     const { result } = renderHook(() => useTelemetry());
@@ -145,8 +145,8 @@ describe("useTelemetry", () => {
   });
 
   it("track function calls trackEvent when consent is granted", () => {
-    localStorage.setItem("openhands-telemetry-consent", "granted");
-    localStorage.setItem("openhands-telemetry-first-use", "true"); // Skip install tracking
+    localStorage.setItem("pulsecode-telemetry-consent", "granted");
+    localStorage.setItem("pulsecode-telemetry-first-use", "true"); // Skip install tracking
 
     const { result } = renderHook(() => useTelemetry());
 

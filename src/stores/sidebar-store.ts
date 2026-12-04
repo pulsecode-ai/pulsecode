@@ -12,7 +12,7 @@ interface SidebarActions {
 
 type SidebarStore = SidebarState & SidebarActions;
 
-const STORAGE_KEY = "openhands-sidebar";
+const STORAGE_KEY = "pulsecode-sidebar";
 const LEGACY_STORAGE_KEY = "openhands-sidebar-collapsed";
 
 export const useSidebarStore = create<SidebarStore>()(

@@ -13,7 +13,7 @@ import { claimClientToolCall } from "#/utils/claim-client-tool-call";
 import { displayErrorToast } from "#/utils/custom-toast-handlers";
 import { postClientToolResult } from "./client-tool-result";
 
-const LEDGER_STORAGE_KEY_PREFIX = "openhands-secret-requests:";
+const LEDGER_STORAGE_KEY_PREFIX = "pulsecode-secret-requests:";
 
 type SecretRequestResult =
   | { status: "saved"; name: string }

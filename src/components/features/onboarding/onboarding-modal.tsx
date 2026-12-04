@@ -57,7 +57,7 @@ const PHASE_ORDER_WITHOUT_BACKEND: readonly OnboardingPhase[] = [
  * rerenders, remounts and the lazy/Suspense flip so the event fires at most
  * once per onboarding session.
  */
-const ONBOARDING_STARTED_TRACKED_KEY = "openhands-onboarding-started";
+const ONBOARDING_STARTED_TRACKED_KEY = "pulsecode-onboarding-started";
 
 interface SlideProps {
   /** Index of this slide in the step sequence. */

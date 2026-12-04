@@ -11,19 +11,19 @@ const SCHEDULED_TASKS_DOCS_URL =
 export const OPENHANDS_SLACK_COMMUNITY_URL = "https://openhands.dev/joinslack";
 
 export const SIDEBAR_ONBOARDING_CHECKLIST_DISMISSED_STORAGE_KEY =
-  "openhands-sidebar-onboarding-checklist-dismissed";
+  "pulsecode-sidebar-onboarding-checklist-dismissed";
 
 export const SIDEBAR_ONBOARDING_CHECKLIST_DISMISSED_CHANGE_EVENT =
-  "openhands-sidebar-onboarding-checklist-dismissed-change";
+  "pulsecode-sidebar-onboarding-checklist-dismissed-change";
 
 export const SIDEBAR_ONBOARDING_CHECKLIST_MINIMIZED_STORAGE_KEY =
-  "openhands-sidebar-onboarding-checklist-minimized";
+  "pulsecode-sidebar-onboarding-checklist-minimized";
 
 export const SIDEBAR_ONBOARDING_CHECKLIST_CUSTOMIZE_EXPLORED_STORAGE_KEY =
-  "openhands-sidebar-onboarding-checklist-customize-explored";
+  "pulsecode-sidebar-onboarding-checklist-customize-explored";
 
 export const SIDEBAR_ONBOARDING_CHECKLIST_SLACK_JOINED_STORAGE_KEY =
-  "openhands-sidebar-onboarding-checklist-slack-joined";
+  "pulsecode-sidebar-onboarding-checklist-slack-joined";
 
 export const SIDEBAR_ONBOARDING_CHECKLIST_ITEM_IDS = [
   "configure-llm",

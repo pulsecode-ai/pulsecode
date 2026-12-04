@@ -89,7 +89,7 @@ describe("remembered ACP models", () => {
 
   it("drops entries that are not models", () => {
     window.localStorage.setItem(
-      "openhands-acp-models:cloud-1:claude-code",
+      "pulsecode-acp-models:cloud-1:claude-code",
       JSON.stringify({ "*": [...MODELS, { id: "" }, "haiku", null] }),
     );
 

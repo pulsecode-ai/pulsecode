@@ -108,7 +108,7 @@ function TestSeed({
   return children as React.ReactElement;
 }
 
-const ACTIVE_BACKEND_STORAGE_KEY = "openhands-active-backend";
+const ACTIVE_BACKEND_STORAGE_KEY = "pulsecode-active-backend";
 
 async function openDropdown() {
   const user = userEvent.setup();
@@ -285,7 +285,7 @@ describe("BackendSelector", () => {
     // leak the local-UI choice into the cloud UI's `current_org_id`.
     await waitFor(() => {
       const stored = JSON.parse(
-        window.localStorage.getItem("openhands-active-backend") ?? "null",
+        window.localStorage.getItem("pulsecode-active-backend") ?? "null",
       );
       expect(stored).toEqual({ backendId: cloudId, orgId: "org-2" });
     });
@@ -518,7 +518,7 @@ describe("BackendSelector", () => {
     // as a side effect).
     await waitFor(() => {
       const stored = JSON.parse(
-        window.localStorage.getItem("openhands-active-backend") ?? "null",
+        window.localStorage.getItem("pulsecode-active-backend") ?? "null",
       );
       expect(stored).toEqual({ backendId: cloudId, orgId: "org-2" });
     });
@@ -993,7 +993,7 @@ describe("BackendSelector", () => {
     });
     // The seeded default ("Local") survives removing only "Local 1".
     const remaining = JSON.parse(
-      window.localStorage.getItem("openhands-backends") ?? "[]",
+      window.localStorage.getItem("pulsecode-backends") ?? "[]",
     );
     expect(remaining.map((b: { name: string }) => b.name)).toEqual(["Local"]);
   });
@@ -1008,7 +1008,7 @@ describe("BackendSelector", () => {
     // and intermittently drops the open-click state update.
     const local1Id = "local-1-test-id";
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([
         {
           id: local1Id,
@@ -1020,7 +1020,7 @@ describe("BackendSelector", () => {
       ]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: local1Id, orgId: null }),
     );
     __resetActiveStoreForTests();
@@ -1048,7 +1048,7 @@ describe("BackendSelector", () => {
     // no registered backend remains, so the selector shows the explicit
     // unavailable state instead of synthesizing a backend.
     const stored = JSON.parse(
-      window.localStorage.getItem("openhands-active-backend") ?? "null",
+      window.localStorage.getItem("pulsecode-active-backend") ?? "null",
     );
     expect(stored).toBeNull();
 

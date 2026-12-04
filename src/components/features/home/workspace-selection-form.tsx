@@ -36,7 +36,7 @@ interface WorkspaceSelectionFormProps {
 }
 
 export const HOME_SELECTED_WORKSPACE_PATH_KEY =
-  "oh:home-selected-workspace-path";
+  "pulsecode:home-selected-workspace-path";
 
 function getStoredSelectedWorkspacePath(): string | null {
   if (typeof window === "undefined") return null;

@@ -6,7 +6,7 @@ export const AUTOMATION_GROUP_BY_VALUES = ["status", "tag"] as const;
 export type AutomationGroupBy = (typeof AUTOMATION_GROUP_BY_VALUES)[number];
 
 export const AUTOMATIONS_GROUP_BY_STORAGE_KEY =
-  "openhands-automations-group-by";
+  "pulsecode-automations-group-by";
 
 export function readStoredAutomationGroupBy(): AutomationGroupBy {
   if (typeof window === "undefined") {

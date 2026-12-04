@@ -51,14 +51,14 @@ import {
   type DeploymentKind,
 } from "#/services/telemetry-context";
 
-const TELEMETRY_CONSENT_KEY = "openhands-telemetry-consent";
+const TELEMETRY_CONSENT_KEY = "pulsecode-telemetry-consent";
 const TELEMETRY_CONSENT_PENDING_CLOUD_SYNC_KEY =
-  "openhands-telemetry-consent-pending-cloud-sync";
+  "pulsecode-telemetry-consent-pending-cloud-sync";
 const TELEMETRY_CONSENT_PENDING_LOCAL_REVOCATION_KEY =
-  "openhands-telemetry-consent-pending-local-revocation";
+  "pulsecode-telemetry-consent-pending-local-revocation";
 const TELEMETRY_CONSENT_CHANGE_EVENT = "openhands-telemetry-consent-change";
-const TELEMETRY_FIRST_USE_KEY = "openhands-telemetry-first-use";
-const TELEMETRY_SESSION_KEY = "openhands-telemetry-session";
+const TELEMETRY_FIRST_USE_KEY = "pulsecode-telemetry-first-use";
+const TELEMETRY_SESSION_KEY = "pulsecode-telemetry-session";
 const POSTHOG_BOOTSTRAP_STORAGE_PREFIX = "posthog_bootstrap";
 
 const POSTHOG_INSTANCE_NAME = "agent-canvas";

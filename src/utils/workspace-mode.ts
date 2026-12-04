@@ -45,7 +45,7 @@ export function getDefaultWorkspaceMode(
 }
 
 export const LAST_LOCAL_WORKSPACE_MODE_STORAGE_KEY =
-  "openhands-last-local-workspace-mode";
+  "pulsecode-last-local-workspace-mode";
 
 function isWorkspaceMode(value: string | null): value is WorkspaceMode {
   return (

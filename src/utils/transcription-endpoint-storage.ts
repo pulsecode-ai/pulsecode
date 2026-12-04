@@ -1,9 +1,9 @@
 export const TRANSCRIPTION_ENDPOINT_STORAGE_KEY =
-  "openhands-transcription-endpoint";
+  "pulsecode-transcription-endpoint";
 
 /** The API key lives in sessionStorage so it is not persisted at rest. */
 export const TRANSCRIPTION_API_KEY_STORAGE_KEY =
-  "openhands-transcription-api-key";
+  "pulsecode-transcription-api-key";
 
 export const DEFAULT_TRANSCRIPTION_MODEL = "whisper-1";
 

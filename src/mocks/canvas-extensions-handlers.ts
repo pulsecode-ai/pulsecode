@@ -13,7 +13,7 @@ export const CANVAS_EXTENSION_DEMO_SOURCE =
 
 const demoManifest = JSON.parse(demoManifestSource) as CanvasExtensionManifest;
 
-const MOCK_STORAGE_KEY = "openhands-canvas-extension-dev-installation";
+const MOCK_STORAGE_KEY = "pulsecode-canvas-extension-dev-installation";
 
 function readPersistedExtension(): InstalledCanvasExtensionInfo | null {
   try {

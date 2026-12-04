@@ -28,7 +28,7 @@ const DRAFT_SAVE_DEBOUNCE_MS = 500;
  * sessionStorage key used to persist the home-page prompt draft.
  * Cleared on successful conversation creation; survives navigation within the session.
  */
-export const HOME_PROMPT_DRAFT_KEY = "oh:home-prompt-draft";
+export const HOME_PROMPT_DRAFT_KEY = "pulsecode:home-prompt-draft";
 
 /**
  * Hook for persisting draft messages.

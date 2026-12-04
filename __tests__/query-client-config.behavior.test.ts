@@ -51,13 +51,13 @@ function createBackend(overrides: Partial<Backend> = {}): Backend {
 
 function activateBackend(backend: Backend) {
   const selection = { backendId: backend.id, orgId: null };
-  window.localStorage.setItem("openhands-backends", JSON.stringify([backend]));
+  window.localStorage.setItem("pulsecode-backends", JSON.stringify([backend]));
   window.localStorage.setItem(
-    "openhands-active-backend",
+    "pulsecode-active-backend",
     JSON.stringify(selection),
   );
   window.sessionStorage.setItem(
-    "openhands-active-backend",
+    "pulsecode-active-backend",
     JSON.stringify(selection),
   );
   __resetActiveStoreForTests();

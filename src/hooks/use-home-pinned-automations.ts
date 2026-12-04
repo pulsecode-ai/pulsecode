@@ -15,7 +15,7 @@ import { SETTINGS_QUERY_KEYS } from "#/hooks/query/query-keys";
 import { useSettings } from "#/hooks/query/use-settings";
 import type { Settings } from "#/types/settings";
 
-export const HOME_PINNED_AUTOMATIONS_KEY = "oh:home-pinned-automations";
+export const HOME_PINNED_AUTOMATIONS_KEY = "pulsecode:home-pinned-automations";
 
 /**
  * Pins are stored per backend + org: automation ids only resolve against the

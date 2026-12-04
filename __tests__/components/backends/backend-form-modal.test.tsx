@@ -242,7 +242,7 @@ describe("BackendFormModal – edit mode (BackendForm entry point)", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 
     const stored = JSON.parse(
-      window.localStorage.getItem("openhands-backends") ?? "[]",
+      window.localStorage.getItem("pulsecode-backends") ?? "[]",
     );
     const updated = stored.find((b: { id: string }) => b.id === backendId);
     expect(updated).toMatchObject({
@@ -351,7 +351,7 @@ describe("BackendFormModal – edit mode (BackendForm entry point)", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 
     const stored = JSON.parse(
-      window.localStorage.getItem("openhands-backends") ?? "[]",
+      window.localStorage.getItem("pulsecode-backends") ?? "[]",
     );
     const updated = stored.find((b: { id: string }) => b.id === backendId);
     expect(updated).toMatchObject({

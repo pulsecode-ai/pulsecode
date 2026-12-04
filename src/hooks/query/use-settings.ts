@@ -104,8 +104,16 @@ const normalizeSettingsResponse = (settings: Partial<Settings>): Settings => {
     mcp_config: mcpConfig,
     search_api_key: settings.search_api_key || "",
     email: settings.email || "",
-    git_user_name: settings.git_user_name || DEFAULT_SETTINGS.git_user_name,
-    git_user_email: settings.git_user_email || DEFAULT_SETTINGS.git_user_email,
+    git_user_name:
+      // Treat the legacy branded default as "unset" so existing backends that
+      // persisted "openhands" pick up the PulseCode default instead.
+      settings.git_user_name === "openhands"
+        ? DEFAULT_SETTINGS.git_user_name
+        : settings.git_user_name || DEFAULT_SETTINGS.git_user_name,
+    git_user_email:
+      settings.git_user_email === "openhands@all-hands.dev"
+        ? DEFAULT_SETTINGS.git_user_email
+        : settings.git_user_email || DEFAULT_SETTINGS.git_user_email,
     is_new_user: false,
     disabled_skills:
       settings.disabled_skills ?? DEFAULT_SETTINGS.disabled_skills,

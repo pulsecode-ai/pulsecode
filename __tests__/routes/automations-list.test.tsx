@@ -691,7 +691,7 @@ describe("AutomationsList — view mode toggle", () => {
     expect(
       screen.getByTestId("automation-list-row-auto-1"),
     ).toBeInTheDocument();
-    expect(window.localStorage.getItem("openhands-automations-view")).toBe(
+    expect(window.localStorage.getItem("pulsecode-automations-view")).toBe(
       "list",
     );
   });
@@ -787,7 +787,7 @@ describe("AutomationsList — Run now toasts", () => {
     "does not dispatch when Run now is clicked on a disabled automation ($viewMode view)",
     async ({ viewMode, rowTestId }) => {
       if (viewMode === "list") {
-        window.localStorage.setItem("openhands-automations-view", "list");
+        window.localStorage.setItem("pulsecode-automations-view", "list");
       }
       const disabledAutomation: Automation = { ...automation, enabled: false };
       vi.mocked(AutomationService.getAutomations).mockResolvedValue({

@@ -47,7 +47,7 @@ const CLOUD_START_POLL_TIMEOUT_MS = 180_000;
 /** Cloud and self-hosted Enterprise serve Agent Canvas here; the host root is the legacy UI. */
 const CLOUD_AGENT_CANVAS_BASE_PATH = "/canvas";
 
-const LEDGER_STORAGE_KEY_PREFIX = "openhands-child-conversation-launches:";
+const LEDGER_STORAGE_KEY_PREFIX = "pulsecode-child-conversation-launches:";
 
 interface LaunchSuccess {
   status: "launched";

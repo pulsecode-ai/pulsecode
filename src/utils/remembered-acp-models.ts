@@ -1,6 +1,6 @@
 import type { ACPModelOption } from "#/constants/acp-providers";
 
-const STORAGE_PREFIX = "openhands-acp-models";
+const STORAGE_PREFIX = "pulsecode-acp-models";
 
 const listeners = new Set<() => void>();
 

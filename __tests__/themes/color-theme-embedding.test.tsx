@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { AgentServerUIRoot } from "#/components/providers/agent-server-ui-root";
 
 it("does not apply a stored Canvas preference to an uninitialized library root", () => {
-  localStorage.setItem("openhands-color-theme", "light-plus");
+  localStorage.setItem("pulsecode-color-theme", "light-plus");
   try {
     render(
       <AgentServerUIRoot data-testid="embedded">
@@ -15,6 +15,6 @@ it("does not apply a stored Canvas preference to an uninitialized library root",
       "dark",
     );
   } finally {
-    localStorage.removeItem("openhands-color-theme");
+    localStorage.removeItem("pulsecode-color-theme");
   }
 });

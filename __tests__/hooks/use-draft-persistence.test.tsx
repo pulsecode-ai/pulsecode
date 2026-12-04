@@ -1389,6 +1389,6 @@ describe("useDraftPersistence", () => {
     vi.resetModules();
     const freshModule = await import("#/hooks/chat/use-draft-persistence");
 
-    expect(freshModule.HOME_PROMPT_DRAFT_KEY).toBe("oh:home-prompt-draft");
+    expect(freshModule.HOME_PROMPT_DRAFT_KEY).toBe("pulsecode:home-prompt-draft");
   });
 });

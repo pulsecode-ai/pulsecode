@@ -100,15 +100,15 @@ describe("createAgentServerQueryClient", () => {
       kind: "cloud",
     };
     window.localStorage.setItem(
-      "openhands-backends",
+      "pulsecode-backends",
       JSON.stringify([backend]),
     );
     window.localStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: backend.id, orgId: null }),
     );
     window.sessionStorage.setItem(
-      "openhands-active-backend",
+      "pulsecode-active-backend",
       JSON.stringify({ backendId: backend.id, orgId: null }),
     );
     __resetActiveStoreForTests();

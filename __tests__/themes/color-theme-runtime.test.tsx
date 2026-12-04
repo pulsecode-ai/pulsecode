@@ -95,7 +95,7 @@ describe("color themes", () => {
     render(<AgentServerUIRoot data-testid="shell">Canvas</AgentServerUIRoot>);
     const wrapper = screen.getByTestId("shell").firstElementChild!;
     expect(wrapper).toHaveAttribute("data-theme", "dark");
-    localStorage.setItem("openhands-color-theme", key);
+    localStorage.setItem("pulsecode-color-theme", key);
     document.getElementById("oh-color-theme-override")?.remove();
     window.eval(COLOR_THEME_BOOTSTRAP_SCRIPT);
     expect(
@@ -120,7 +120,7 @@ describe("color themes", () => {
   it.each(["missing-theme", "constructor", "__proto__"])(
     "rejects invalid stored key %s",
     (key) => {
-      localStorage.setItem("openhands-color-theme", key);
+      localStorage.setItem("pulsecode-color-theme", key);
       expect(readPersistedColorTheme()).toBe(DEFAULT_COLOR_THEME);
       document.getElementById("oh-color-theme-override")?.remove();
       expect(() => window.eval(COLOR_THEME_BOOTSTRAP_SCRIPT)).not.toThrow();

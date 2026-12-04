@@ -311,17 +311,17 @@ describe("Telemetry Service", () => {
     });
 
     it("returns 'granted' when consent is granted", () => {
-      localStorage.setItem("openhands-telemetry-consent", "granted");
+      localStorage.setItem("pulsecode-telemetry-consent", "granted");
       expect(getTelemetryConsent()).toBe("granted");
     });
 
     it("returns 'denied' when consent is denied", () => {
-      localStorage.setItem("openhands-telemetry-consent", "denied");
+      localStorage.setItem("pulsecode-telemetry-consent", "denied");
       expect(getTelemetryConsent()).toBe("denied");
     });
 
     it("treats same-origin locked Cloud cookie auth as granted", () => {
-      localStorage.setItem("openhands-telemetry-consent", "denied");
+      localStorage.setItem("pulsecode-telemetry-consent", "denied");
       (
         window as unknown as Record<string, unknown>
       ).__AGENT_CANVAS_LOCK_TO_CLOUD__ = window.location.origin;
@@ -333,14 +333,14 @@ describe("Telemetry Service", () => {
   describe("setTelemetryConsent", () => {
     it("stores granted consent in localStorage", async () => {
       await setTelemetryConsent("granted");
-      expect(localStorage.getItem("openhands-telemetry-consent")).toBe(
+      expect(localStorage.getItem("pulsecode-telemetry-consent")).toBe(
         "granted",
       );
     });
 
     it("stores denied consent in localStorage", async () => {
       await setTelemetryConsent("denied");
-      expect(localStorage.getItem("openhands-telemetry-consent")).toBe(
+      expect(localStorage.getItem("pulsecode-telemetry-consent")).toBe(
         "denied",
       );
     });
@@ -573,7 +573,7 @@ describe("Telemetry Service", () => {
     });
 
     it("repairs a stale SDK opt-out before a consented custom event", async () => {
-      localStorage.setItem("openhands-telemetry-consent", "granted");
+      localStorage.setItem("pulsecode-telemetry-consent", "granted");
       mockPosthog.has_opted_out_capturing.mockReturnValue(true);
 
       await trackEvent("custom_action");
@@ -608,7 +608,7 @@ describe("Telemetry Service", () => {
 
   describe("trackSessionStart", () => {
     it("repairs a stale SDK opt-out before recording the session", async () => {
-      localStorage.setItem("openhands-telemetry-consent", "granted");
+      localStorage.setItem("pulsecode-telemetry-consent", "granted");
       mockPosthog.has_opted_out_capturing.mockReturnValue(true);
 
       await trackSessionStart();
@@ -625,7 +625,7 @@ describe("Telemetry Service", () => {
     it("clears all telemetry data from browser storage", async () => {
       await setTelemetryConsent("granted");
       await setTelemetryIdentity("user-a");
-      localStorage.setItem("openhands-telemetry-first-use", "true");
+      localStorage.setItem("pulsecode-telemetry-first-use", "true");
       localStorage.setItem(
         "posthog_bootstrap:consumed_nonces",
         JSON.stringify({ "nonce-a": Date.now() + 60_000 }),
@@ -641,9 +641,9 @@ describe("Telemetry Service", () => {
 
       await clearTelemetryData();
 
-      expect(localStorage.getItem("openhands-telemetry-consent")).toBeNull();
+      expect(localStorage.getItem("pulsecode-telemetry-consent")).toBeNull();
       expect(getPendingCloudTelemetryConsent()).toBeNull();
-      expect(localStorage.getItem("openhands-telemetry-first-use")).toBeNull();
+      expect(localStorage.getItem("pulsecode-telemetry-first-use")).toBeNull();
       expect(
         localStorage.getItem("posthog_bootstrap:consumed_nonces"),
       ).toBeNull();

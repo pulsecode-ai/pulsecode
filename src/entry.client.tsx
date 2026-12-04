@@ -4,6 +4,8 @@
  * For more information, see https://remix.run/file-conventions/entry.client
  */
 
+// Must run before any store module reads persisted localStorage.
+import "./services/migrate-legacy-storage";
 import { HydratedRouter } from "react-router/dom";
 import { startTransition, StrictMode } from "react";
 import { hydrateRoot } from "react-dom/client";

@@ -3359,7 +3359,7 @@ describe("AgentServerConversationService", () => {
   });
 
   describe("mutation-strengthened conversation contracts", () => {
-    const metadataStorageKey = "openhands-agent-server-conversation-metadata";
+    const metadataStorageKey = "pulsecode-agent-server-conversation-metadata";
     const invalidResponseMessage =
       "Unable to load conversations because the selected agent server returned " +
       "data this UI does not understand. Check the backend URL/session key and " +

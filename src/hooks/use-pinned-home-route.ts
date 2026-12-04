@@ -10,7 +10,7 @@ import {
   hasAutomationInterface,
 } from "#/manifests/automation-interface";
 
-export const PINNED_HOME_ROUTE_KEY = "oh:pinned-home-route";
+export const PINNED_HOME_ROUTE_KEY = "pulsecode:pinned-home-route";
 
 /** Sidebar Customize entry; also the pin target, so the two cannot drift. */
 export const CUSTOMIZE_PATH = "/customize";

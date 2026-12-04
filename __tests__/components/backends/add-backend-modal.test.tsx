@@ -454,7 +454,7 @@ describe("AddBackendModal – connection chooser", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 
     const stored = JSON.parse(
-      window.localStorage.getItem("openhands-backends") ?? "[]",
+      window.localStorage.getItem("pulsecode-backends") ?? "[]",
     );
     const added = stored.find(
       (b: { name: string }) => b.name === "Local Extra",
@@ -499,7 +499,7 @@ describe("AddBackendModal – connection chooser", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 
     const stored = JSON.parse(
-      window.localStorage.getItem("openhands-backends") ?? "[]",
+      window.localStorage.getItem("pulsecode-backends") ?? "[]",
     );
     expect(
       stored.find((backend: { name: string }) => backend.name === "Remote GPU"),
@@ -527,7 +527,7 @@ describe("AddBackendModal – connection chooser", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
 
     const stored = JSON.parse(
-      window.localStorage.getItem("openhands-backends") ?? "[]",
+      window.localStorage.getItem("pulsecode-backends") ?? "[]",
     );
     expect(stored).toHaveLength(2);
     const added = stored.find((b: { name: string }) => b.name === "Local 1");
@@ -540,7 +540,7 @@ describe("AddBackendModal – connection chooser", () => {
 
     // Active selection must point at the newly added backend.
     const active = JSON.parse(
-      window.localStorage.getItem("openhands-active-backend") ?? "null",
+      window.localStorage.getItem("pulsecode-active-backend") ?? "null",
     );
     expect(active).toEqual({ backendId: added.id, orgId: null });
   });
@@ -625,7 +625,7 @@ describe("AddBackendModal – redirect after adding a backend", () => {
     await user.click(screen.getByTestId("add-backend-submit"));
     await waitFor(() => {
       const stored = JSON.parse(
-        window.localStorage.getItem("openhands-backends") ?? "[]",
+        window.localStorage.getItem("pulsecode-backends") ?? "[]",
       );
       expect(
         stored.some((b: { name: string }) => b.name === "Local Extra"),

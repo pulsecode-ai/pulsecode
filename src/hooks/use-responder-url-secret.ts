@@ -8,7 +8,9 @@ import { useCreateSecret } from "#/hooks/mutation/use-create-secret";
 import { displayErrorToast } from "#/utils/custom-toast-handlers";
 import { retrieveAxiosErrorMessage } from "#/utils/retrieve-axios-error-message";
 
-const OPENHANDS_URL_SECRET_NAME = "OPENHANDS_URL";
+const PULSECODE_URL_SECRET_NAME = "PULSECODE_URL";
+/** Legacy secret name from the previous branding; still honored to avoid duplicates. */
+const LEGACY_OPENHANDS_URL_SECRET_NAME = "OPENHANDS_URL";
 
 /**
  * Provides an operation that ensures the active backend has an OPENHANDS_URL
@@ -35,13 +37,19 @@ export function useResponderUrlSecret() {
       return false;
     }
 
-    if (secrets.some((secret) => secret.name === OPENHANDS_URL_SECRET_NAME)) {
+    if (
+      secrets.some(
+        (secret) =>
+          secret.name === PULSECODE_URL_SECRET_NAME ||
+          secret.name === LEGACY_OPENHANDS_URL_SECRET_NAME,
+      )
+    ) {
       return true;
     }
 
     try {
       await createSecret({
-        name: OPENHANDS_URL_SECRET_NAME,
+        name: PULSECODE_URL_SECRET_NAME,
         value: window.location.origin,
       });
     } catch {

@@ -95,7 +95,7 @@ export const SIDEBAR_COLLAPSE_TOGGLE_OVERLAY_CLASS = cn(
 );
 
 /** Expanded desktop sidebar width, adjustable by dragging its right edge. */
-export const SIDEBAR_WIDTH_STORAGE_KEY = "openhands-sidebar-width";
+export const SIDEBAR_WIDTH_STORAGE_KEY = "pulsecode-sidebar-width";
 export const SIDEBAR_DEFAULT_WIDTH_PX = 300;
 export const SIDEBAR_MIN_WIDTH_PX = 240;
 export const SIDEBAR_MAX_WIDTH_PX = 560;
