@@ -2,6 +2,7 @@ import React from "react";
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+  LEGACY_ONBOARDING_COMPLETED_STORAGE_KEY,
   ONBOARDING_COMPLETED_STORAGE_KEY,
   useOnboardingCompletion,
 } from "#/components/features/onboarding/use-onboarding-completion";
@@ -21,6 +22,12 @@ describe("useOnboardingCompletion", () => {
 
   it("starts complete when the localStorage flag is set", () => {
     window.localStorage.setItem(ONBOARDING_COMPLETED_STORAGE_KEY, "1");
+    const { result } = renderHook(() => useOnboardingCompletion());
+    expect(result.current.isCompleted).toBe(true);
+  });
+
+  it("still respects the legacy onboarding flag from the previous branding", () => {
+    window.localStorage.setItem(LEGACY_ONBOARDING_COMPLETED_STORAGE_KEY, "1");
     const { result } = renderHook(() => useOnboardingCompletion());
     expect(result.current.isCompleted).toBe(true);
   });

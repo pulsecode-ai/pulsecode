@@ -5,13 +5,21 @@ import React from "react";
  * been completed (or skipped). Once present, the modal won't auto-show
  * again on subsequent visits.
  */
-export const ONBOARDING_COMPLETED_STORAGE_KEY = "openhands-onboarded";
+export const ONBOARDING_COMPLETED_STORAGE_KEY = "pulsecode-onboarded";
+
+/**
+ * Legacy key written under the former branding. Still read so users who
+ * completed onboarding before the rename are not shown the flow again.
+ */
+export const LEGACY_ONBOARDING_COMPLETED_STORAGE_KEY = "openhands-onboarded";
 
 function readCompletedFromStorage(): boolean {
   if (typeof window === "undefined") return true;
   try {
     return (
-      window.localStorage.getItem(ONBOARDING_COMPLETED_STORAGE_KEY) !== null
+      window.localStorage.getItem(ONBOARDING_COMPLETED_STORAGE_KEY) !== null ||
+      window.localStorage.getItem(LEGACY_ONBOARDING_COMPLETED_STORAGE_KEY) !==
+        null
     );
   } catch {
     // Inaccessible localStorage (private mode, SSR, …) — assume the
@@ -33,7 +41,12 @@ export function useOnboardingCompletion() {
 
   React.useEffect(() => {
     const handleStorage = (event: StorageEvent) => {
-      if (event.key !== ONBOARDING_COMPLETED_STORAGE_KEY) return;
+      if (
+        event.key !== ONBOARDING_COMPLETED_STORAGE_KEY &&
+        event.key !== LEGACY_ONBOARDING_COMPLETED_STORAGE_KEY
+      ) {
+        return;
+      }
       setIsCompleted(readCompletedFromStorage());
     };
     window.addEventListener("storage", handleStorage);
