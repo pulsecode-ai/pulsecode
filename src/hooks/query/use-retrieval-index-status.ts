@@ -16,8 +16,64 @@ export const RETRIEVAL_INDEX_STATUS_QUERY_KEY = [
   "status",
 ] as const;
 
+/** Root of every workspace-resolve cache entry (workspace path follows). */
+export const RETRIEVAL_RESOLVE_QUERY_KEY = [
+  "retrieval",
+  "index",
+  "resolve",
+] as const;
+
 /** How often the settings page re-polls a rebuild that is still running. */
 const BUILDING_REFRESH_INTERVAL_MS = 2_000;
+
+/**
+ * Read-only project-root resolution for a workspace id or absolute path.
+ *
+ * Temporary type bridge for T38: T37 adds the `GET /api/retrieval/index/resolve`
+ * endpoint and the matching client method. Remove this declaration (and the
+ * extension cast below) once T37 merges and the generated client exports it.
+ */
+export interface RetrievalResolveResult {
+  project_root: string;
+  mode: string;
+  registered: string[];
+  exists: boolean;
+  is_git: boolean;
+}
+
+/**
+ * Index status plus the build-timeline fields T37 adds to the client type.
+ *
+ * Temporary bridge: remove once T37 merges these fields into
+ * `RetrievalIndexStatus` from `@openhands/typescript-client`.
+ */
+export type RetrievalIndexStatusDetailed = RetrievalIndexStatus & {
+  first_build?: boolean;
+  building_since?: string | null;
+};
+
+/** Temporary bridge for the `background` flag T37 adds to `ensure`. */
+interface RetrievalEnsureBackgroundRequest {
+  workspace: string;
+  background?: boolean;
+  force?: boolean;
+}
+
+/** Methods T37 adds to `RetrievalClient`; absent from the pinned client today. */
+interface RetrievalClientExtensions {
+  resolve(workspace: string): Promise<RetrievalResolveResult>;
+  ensure(request: RetrievalEnsureBackgroundRequest): Promise<unknown>;
+}
+
+/**
+ * @deprecated T38 depends on T37: the pinned client may not declare
+ * `resolve()` or `ensure({ background })` yet. Cast through a minimal extension
+ * type so the settings page compiles and calls them. Remove this cast and the
+ * interfaces above once T37 merges and the generated client exposes them.
+ */
+function getRetrievalClientExtensions(): RetrievalClientExtensions {
+  return getRetrievalClient() as unknown as RetrievalClientExtensions;
+}
 
 /**
  * Default workspace for the settings page when there is no active
@@ -38,12 +94,17 @@ function statusQueryKey(workspace: string) {
   return [...RETRIEVAL_INDEX_STATUS_QUERY_KEY, workspace] as const;
 }
 
+function resolveQueryKey(workspace: string) {
+  return [...RETRIEVAL_RESOLVE_QUERY_KEY, workspace] as const;
+}
+
 /**
  * Poll an index status snapshot for `workspace`.
  *
- * While a rebuild is in flight the server reports `state: "building"`, so the
- * query re-polls on an interval until it settles; otherwise it is a one-shot
- * snapshot the user can refresh by changing the workspace or hitting rebuild.
+ * While a rebuild or a background ensure is in flight the server reports
+ * `state: "building"`, so the query re-polls on an interval until it settles;
+ * otherwise it is a one-shot snapshot the user can refresh by changing the
+ * workspace or hitting rebuild.
  */
 export function useRetrievalIndexStatus(
   workspace: string | null,
@@ -51,7 +112,7 @@ export function useRetrievalIndexStatus(
 ) {
   const trimmedWorkspace = workspace?.trim() ?? "";
 
-  const statusQuery = useQuery<RetrievalIndexStatus>({
+  const statusQuery = useQuery<RetrievalIndexStatusDetailed>({
     queryKey: statusQueryKey(trimmedWorkspace),
     queryFn: () => getRetrievalClient().status(trimmedWorkspace),
     enabled: enabled && trimmedWorkspace.length > 0,
@@ -73,6 +134,61 @@ export function useRetrievalIndexStatus(
   }, [error]);
 
   return statusQuery;
+}
+
+/**
+ * Resolve `workspace` to its project root without opening or creating an index.
+ *
+ * The settings page uses this only for the inline "will index <root>" hint, so a
+ * resolve failure must never block the status view: errors stay on this query
+ * (rendered inline) instead of the global banner.
+ */
+export function useRetrievalResolve(workspace: string | null, enabled = true) {
+  const trimmedWorkspace = workspace?.trim() ?? "";
+
+  return useQuery<RetrievalResolveResult>({
+    queryKey: resolveQueryKey(trimmedWorkspace),
+    queryFn: () => getRetrievalClientExtensions().resolve(trimmedWorkspace),
+    enabled: enabled && trimmedWorkspace.length > 0,
+    retry: false,
+    staleTime: 30_000,
+    meta: { disableToast: true },
+  });
+}
+
+/**
+ * Trigger a background `ensure` (build the index if it is absent/stale).
+ *
+ * The request returns as soon as the server accepts the build; the status query
+ * then re-polls because the index reports `state: "building"` until it settles.
+ */
+export function useRetrievalEnsure(workspace: string) {
+  const queryClient = useQueryClient();
+  const trimmedWorkspace = workspace.trim();
+
+  return useMutation({
+    mutationFn: () =>
+      getRetrievalClientExtensions().ensure({
+        workspace: trimmedWorkspace,
+        background: true,
+      }),
+    meta: { disableToast: true },
+    onError: (error) =>
+      useErrorMessageStore
+        .getState()
+        .setErrorMessage(getRetrievalErrorMessage(error)),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: statusQueryKey(trimmedWorkspace),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: resolveQueryKey(trimmedWorkspace),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: RETRIEVAL_SEARCH_QUERY_KEY,
+      });
+    },
+  });
 }
 
 /**
