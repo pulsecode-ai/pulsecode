@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
   existsSync,
@@ -983,6 +983,47 @@ export function buildBackendLogEnv(options = {}) {
 }
 
 /**
+ * Resolve the SiliconFlow embedding API key for the agent-server subprocess.
+ *
+ * The agent-server builds its retrieval index with a real `LLMEmbedder`
+ * (bge-m3), which reads `SILICONFLOW_API_KEY`. On Windows a user/machine-level
+ * environment variable is not inherited by a spawned child process, so when the
+ * caller's `env` lacks it we fall back to reading the persisted variable via
+ * PowerShell. Returns `undefined` when no key can be found so callers can leave
+ * the variable unset and surface the missing-config error at retrieval assembly
+ * instead of silently degrading. Never logs the key value.
+ *
+ * @param {Record<string, string | undefined>} env - Source environment.
+ * @returns {string | undefined} The API key, or undefined when unavailable.
+ */
+export function resolveSiliconflowApiKey(env = process.env) {
+  const fromEnv = env.SILICONFLOW_API_KEY;
+  if (fromEnv && fromEnv.trim()) {
+    return fromEnv;
+  }
+  if (process.platform !== "win32") {
+    return undefined;
+  }
+  // Read the persisted user- then machine-level variable. `[Environment]::GetEnvironmentVariable`
+  // returns an empty string (not an error) when the variable is unset.
+  for (const scope of ["User", "Machine"]) {
+    try {
+      const value = execSync(
+        `powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('SILICONFLOW_API_KEY','${scope}')"`,
+        { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+      ).trim();
+      if (value) {
+        return value;
+      }
+    } catch {
+      // PowerShell unavailable or the query failed: fall through to the next
+      // scope (and ultimately to leaving the variable unset).
+    }
+  }
+  return undefined;
+}
+
+/**
  * Build the environment variables object for spawning the agent-server process.
  *
  * This is exported so downstream consumers (e.g., automation service) can use
@@ -1013,6 +1054,7 @@ export function buildBackendLogEnv(options = {}) {
  */
 export function buildAgentServerEnv(config, options = {}) {
   const { vscodeBasePath = null, env = process.env, verbose = false } = options;
+  const siliconflowApiKey = resolveSiliconflowApiKey(env);
   const conversationRuntimeEnv = Object.fromEntries(
     [
       "OH_CONVERSATION_RUNTIME",
@@ -1061,6 +1103,10 @@ export function buildAgentServerEnv(config, options = {}) {
     OH_SECRET_KEY: config.secretKey,
     // Use OH_SESSION_API_KEYS_0 for agent-server V1 config format
     OH_SESSION_API_KEYS_0: config.sessionApiKey,
+    // Forward the embedding API key so the retrieval index builds a real
+    // three-channel (lexical + graph + vector) index. Only set when resolved;
+    // leaving it unset lets the missing-config error surface at assembly.
+    ...(siliconflowApiKey ? { SILICONFLOW_API_KEY: siliconflowApiKey } : {}),
     // Alias for the agent-server's own URL. The agent-server itself sets
     // OH_INTERNAL_SERVER_URL at startup, but downstream consumers (the
     // OpenHands SDK boilerplate emitted by automation prompt/plugin
