@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   retrievalDebugService,
@@ -48,6 +48,15 @@ function statusFromStop(
   };
 }
 
+function statusIdle(maxDurationSeconds: number): RetrievalDebugStatusResponse {
+  return {
+    state: "idle",
+
+    record_count: 0,
+    max_duration_s: maxDurationSeconds,
+  };
+}
+
 export interface UseRetrievalDebugResult {
   /** Display state: the last stop response wins over a stale status snapshot. */
   state: RetrievalDebugState;
@@ -69,7 +78,7 @@ export interface UseRetrievalDebugResult {
   error: unknown;
   start: () => void;
   stop: () => void;
-  refreshStatus: () => void;
+  resetSession: () => void;
 }
 
 /**
@@ -88,6 +97,8 @@ export function useRetrievalDebug(): UseRetrievalDebugResult {
     null,
   );
   const [mutationError, setMutationError] = useState<unknown>(null);
+  const autoResetRef = useRef<string | null>(null);
+  const [keptCsvAfterReset, setKeptCsvAfterReset] = useState(false);
 
   const statusQuery = useQuery<RetrievalDebugStatusResponse>({
     queryKey: RETRIEVAL_DEBUG_STATUS_QUERY_KEY,
@@ -108,6 +119,7 @@ export function useRetrievalDebug(): UseRetrievalDebugResult {
       setMutationError(null);
       setLastStop(null);
       setStartResult(null);
+      setKeptCsvAfterReset(false);
     },
     onSuccess: (data) => {
       setStartResult(data);
@@ -132,6 +144,7 @@ export function useRetrievalDebug(): UseRetrievalDebugResult {
     },
     onSuccess: (data) => {
       setLastStop(data);
+      setKeptCsvAfterReset(false);
       const maxDurationSeconds =
         statusQuery.data?.max_duration_s ?? DEFAULT_MAX_DURATION_S;
       queryClient.setQueryData<RetrievalDebugStatusResponse>(
@@ -147,10 +160,38 @@ export function useRetrievalDebug(): UseRetrievalDebugResult {
     },
   });
 
+  const resetMutation = useMutation({
+    mutationFn: () => retrievalDebugService.stop(),
+    meta: { disableToast: true },
+    onMutate: () => {
+      setMutationError(null);
+    },
+    onSuccess: (data) => {
+      setLastStop(data.record_count > 0 ? data : null);
+      setKeptCsvAfterReset(data.record_count > 0);
+      const maxDurationSeconds =
+        statusQuery.data?.max_duration_s ?? DEFAULT_MAX_DURATION_S;
+      queryClient.setQueryData<RetrievalDebugStatusResponse>(
+        RETRIEVAL_DEBUG_STATUS_QUERY_KEY,
+        statusIdle(maxDurationSeconds),
+      );
+      void queryClient.invalidateQueries({
+        queryKey: RETRIEVAL_DEBUG_STATUS_QUERY_KEY,
+      });
+    },
+    onError: (error) => {
+      setMutationError(error);
+      void queryClient.invalidateQueries({
+        queryKey: RETRIEVAL_DEBUG_STATUS_QUERY_KEY,
+      });
+    },
+  });
+
   const serverStatus = statusQuery.data;
-  const state: RetrievalDebugState = lastStop
-    ? lastStop.state
-    : (serverStatus?.state ?? "idle");
+  const state: RetrievalDebugState =
+    lastStop && !keptCsvAfterReset
+      ? lastStop.state
+      : (serverStatus?.state ?? "idle");
 
   // Ignore a start response that belongs to a previous session after another
   // tab (or the server) has moved on to a new one.
@@ -208,7 +249,9 @@ export function useRetrievalDebug(): UseRetrievalDebugResult {
     ((remainingSeconds !== null && remainingSeconds <= 0) ||
       serverRemainingSeconds === 0);
 
-  const recordCount = lastStop?.record_count ?? serverStatus?.record_count ?? 0;
+  const recordCount = keptCsvAfterReset
+    ? (serverStatus?.record_count ?? 0)
+    : (lastStop?.record_count ?? serverStatus?.record_count ?? 0);
 
   const start = useCallback(() => {
     startMutation.mutate();
@@ -218,9 +261,31 @@ export function useRetrievalDebug(): UseRetrievalDebugResult {
     stopMutation.mutate();
   }, [stopMutation.mutate]);
 
-  const refreshStatus = useCallback(() => {
+  const resetSession = useCallback(() => {
+    if (state === "stopped" || state === "expired") {
+      resetMutation.mutate();
+      return;
+    }
     void statusQuery.refetch();
-  }, [statusQuery.refetch]);
+  }, [state, resetMutation.mutate, statusQuery.refetch]);
+
+  // An expired recording with zero rows is leftover state; clear it
+  // automatically so the start button is not blocked by it.
+  useEffect(() => {
+    if (state !== "expired" || recordCount !== 0 || resetMutation.isPending) {
+      return;
+    }
+    const key = serverStatus?.session_id ?? "expired";
+    if (autoResetRef.current === key) return;
+    autoResetRef.current = key;
+    resetMutation.mutate();
+  }, [
+    state,
+    recordCount,
+    serverStatus?.session_id,
+    resetMutation.isPending,
+    resetMutation.mutate,
+  ]);
 
   return {
     state,
@@ -234,10 +299,10 @@ export function useRetrievalDebug(): UseRetrievalDebugResult {
     lastStop,
     isLoadingStatus: statusQuery.isLoading,
     isStarting: startMutation.isPending,
-    isStopping: stopMutation.isPending,
+    isStopping: stopMutation.isPending || resetMutation.isPending,
     error: mutationError ?? (statusQuery.isError ? statusQuery.error : null),
     start,
     stop,
-    refreshStatus,
+    resetSession,
   };
 }
