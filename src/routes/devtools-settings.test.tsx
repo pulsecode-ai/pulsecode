@@ -32,7 +32,7 @@ const hook = vi.hoisted(() => ({
   error: null as unknown,
   start: vi.fn(),
   stop: vi.fn(),
-  refreshStatus: vi.fn(),
+  resetSession: vi.fn(),
 }));
 
 vi.mock("react-i18next", () => ({
@@ -67,7 +67,7 @@ function resetHook(overrides: Partial<typeof hook> = {}): void {
   Object.assign(hook, overrides);
   hook.start.mockClear();
   hook.stop.mockClear();
-  hook.refreshStatus.mockClear();
+  hook.resetSession.mockClear();
 }
 
 const STOP_RESULT: StopResult = {
@@ -133,6 +133,15 @@ describe("DevtoolsSettingsScreen", () => {
     expect(screen.getByTestId("devtools-error").textContent).toBe(
       "SETTINGS$DEVTOOLS_START_CONFLICT",
     );
+  });
+
+  it("过期态展示清除重置按钮，点击调用 resetSession", () => {
+    resetHook({ state: "expired", recordCount: 0 });
+    render(<DevtoolsSettingsScreen />);
+    const button = screen.getByTestId("devtools-reset-button");
+    expect(button.textContent).toBe("SETTINGS$DEVTOOLS_RESET_SESSION");
+    fireEvent.click(button);
+    expect(hook.resetSession).toHaveBeenCalledTimes(1);
   });
 });
 

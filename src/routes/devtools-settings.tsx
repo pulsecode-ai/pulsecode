@@ -50,7 +50,7 @@ function DevtoolsSettingsScreen() {
     error,
     start,
     stop,
-    refreshStatus,
+    resetSession,
   } = useRetrievalDebug();
 
   const autoStopSessionRef = useRef<string | null>(null);
@@ -217,12 +217,14 @@ function DevtoolsSettingsScreen() {
 
           {state === "stopped" || state === "expired" ? (
             <BrandButton
-              testId="devtools-refresh-status-button"
+              testId="devtools-reset-button"
               type="button"
               variant="tertiary"
-              onClick={refreshStatus}
+              isDisabled={isStopping}
+              aria-busy={isStopping}
+              onClick={resetSession}
             >
-              {t(I18nKey.SETTINGS$DEVTOOLS_REFRESH_STATUS)}
+              {t(I18nKey.SETTINGS$DEVTOOLS_RESET_SESSION)}
             </BrandButton>
           ) : null}
         </div>
