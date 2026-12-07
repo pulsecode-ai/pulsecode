@@ -68,8 +68,7 @@ jobs:
           git checkout -B "$BRANCH"
           git add "$DOCKERFILE"
           git commit -m "chore(canvas): update Debian snapshot to $SNAPSHOT" \
-            -m "Use the newest UTC snapshot that has completed the seven-day observation period." \
-            -m "Co-authored-by: openhands <openhands@all-hands.dev>"
+            -m "Use the newest UTC snapshot that has completed the seven-day observation period."
           git push --force-with-lease -u origin "$BRANCH"
           BODY=$(cat <<EOF2
           ## Summary
