@@ -34,6 +34,7 @@ export default [
       route("retrieval", "routes/retrieval-settings.tsx"),
       route("app", "routes/app-settings.tsx"),
       route("experimental", "routes/experimental-settings.tsx"),
+      route("devtools", "routes/devtools-settings.tsx"),
       route("secrets", "routes/secrets-settings.tsx"),
     ]),
     route("oauth/device/verify", "routes/device-verify.tsx"),

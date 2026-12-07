@@ -1,6 +1,7 @@
 import {
   AppWindow,
   Brain,
+  Bug,
   Container,
   Database,
   FlaskConical,
@@ -96,6 +97,13 @@ export const OSS_NAV_ITEMS: SettingsNavItem[] = [
     to: "/settings/experimental",
     text: "SETTINGS$NAV_EXPERIMENTAL",
     subtitle: "SETTINGS$PAGE_EXPERIMENTAL_SUBLINE",
+  },
+  {
+    // Developer-only retrieval telemetry recording and CSV export.
+    icon: <Bug className="size-4" strokeWidth={2} aria-hidden />,
+    to: "/settings/devtools",
+    text: "SETTINGS$NAV_DEVTOOLS",
+    subtitle: "SETTINGS$PAGE_DEVTOOLS_SUBLINE",
   },
 ];
 
