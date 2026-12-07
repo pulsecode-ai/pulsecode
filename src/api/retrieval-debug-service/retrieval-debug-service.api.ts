@@ -76,12 +76,30 @@ async function requestRetrievalDebug<T>(
   }
 }
 
+interface RetrievalDebugStartRequest {
+  /** IANA zone name from the browser, e.g. "Asia/Shanghai". */
+  timezone: string | null;
+  /** `Date#getTimezoneOffset()`: minutes behind UTC (UTC+8 → -480). */
+  utc_offset_minutes: number;
+}
+
+function browserTimeZone(): RetrievalDebugStartRequest {
+  let timezone: string | null = null;
+  try {
+    timezone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
+  } catch {
+    timezone = null;
+  }
+  return { timezone, utc_offset_minutes: new Date().getTimezoneOffset() };
+}
+
 export class RetrievalDebugService {
-  /** Begin a 10-minute server-side recording session. */
+  /** Begin a 10-minute server-side recording session in the browser's zone. */
   start(): Promise<RetrievalDebugStartResponse> {
     return requestRetrievalDebug("start", () =>
       agentServerClient().post<RetrievalDebugStartResponse>(
         `${RETRIEVAL_DEBUG_API_PATH}/start`,
+        browserTimeZone(),
       ),
     );
   }
