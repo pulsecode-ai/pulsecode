@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
+import type { RetrievalIndexStatusDetailed } from "#/hooks/query/use-retrieval-index-status";
 import RetrievalSettingsScreen from "./retrieval-settings";
 
 const mockState = vi.hoisted(() => ({
@@ -22,7 +23,7 @@ const mockState = vi.hoisted(() => ({
     updated_at: "",
     last_error: null,
     head_changed: false,
-  },
+  } as RetrievalIndexStatusDetailed,
   statusLoading: false,
   statusError: false,
   statusRefetch: vi.fn(),
@@ -149,7 +150,7 @@ function renderScreen() {
 
 describe("retrieval settings screen", () => {
   beforeEach(() => {
-    mockState.status = { ...mockState.status, state: "absent" };
+    mockState.status = { ...mockState.status, state: "absent", phase: null };
     mockState.statusLoading = false;
     mockState.statusError = false;
     mockState.resolveData = {
@@ -232,6 +233,24 @@ describe("retrieval settings screen", () => {
     );
     fireEvent.click(screen.getByTestId("retrieval-ensure-button"));
     expect(mockState.ensureMutate).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the build phase while the index is building", async () => {
+    mockState.status = {
+      ...mockState.status,
+      state: "building",
+      phase: "embedding",
+      files_total: 100,
+      files_indexed: 40,
+    };
+    renderScreen();
+    selectWorkspace();
+    await waitFor(() =>
+      expect(screen.getByTestId("retrieval-status-phase")).toBeInTheDocument(),
+    );
+    expect(screen.getByTestId("retrieval-status-phase").textContent).not.toBe(
+      "",
+    );
   });
 
   it("disables the build button while the index is building", async () => {
