@@ -17,6 +17,14 @@ import { ErrorMessageBanner } from "#/components/features/chat/error-message-ban
 import { useErrorMessageStore } from "#/stores/error-message-store";
 import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
 
+const BUILD_PHASE_I18N_KEYS: Record<string, I18nKey> = {
+  enumerating: I18nKey.RETRIEVAL$SETTINGS_PHASE_ENUMERATING,
+  hashing: I18nKey.RETRIEVAL$SETTINGS_PHASE_HASHING,
+  embedding: I18nKey.RETRIEVAL$SETTINGS_PHASE_EMBEDDING,
+  lexical: I18nKey.RETRIEVAL$SETTINGS_PHASE_LEXICAL,
+  finalizing: I18nKey.RETRIEVAL$SETTINGS_PHASE_FINALIZING,
+};
+
 /**
  * Settings page for the workspace retrieval index: pick a registered workspace
  * (or type an absolute path), see where it resolves, inspect the index state,
@@ -291,6 +299,21 @@ function RetrievalSettingsScreen() {
                   })}
                 </dd>
               </div>
+              {status.state === "building" && status.phase ? (
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted">
+                    {t(I18nKey.RETRIEVAL$SETTINGS_PHASE)}
+                  </dt>
+                  <dd
+                    data-testid="retrieval-status-phase"
+                    className="font-mono text-sm text-content"
+                  >
+                    {BUILD_PHASE_I18N_KEYS[status.phase]
+                      ? t(BUILD_PHASE_I18N_KEYS[status.phase])
+                      : status.phase}
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex flex-col gap-0.5">
                 <dt className="text-xs text-muted">
                   {t(I18nKey.RETRIEVAL$SETTINGS_CHANNELS)}

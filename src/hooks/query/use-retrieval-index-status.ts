@@ -49,6 +49,7 @@ export interface RetrievalResolveResult {
 export type RetrievalIndexStatusDetailed = RetrievalIndexStatus & {
   first_build?: boolean;
   building_since?: string | null;
+  phase?: string | null;
 };
 
 /** Temporary bridge for the `background` flag T37 adds to `ensure`. */
