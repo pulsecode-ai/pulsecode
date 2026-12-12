@@ -358,6 +358,23 @@ function RetrievalSettingsScreen() {
                   </dd>
                 </div>
               ) : null}
+              {status.state === "ready" &&
+              (status.vector_failed_count ?? 0) > 0 ? (
+                <div className="flex flex-col gap-0.5">
+                  <dt className="text-xs text-muted">
+                    {t(I18nKey.RETRIEVAL$SETTINGS_VECTOR_PENDING)}
+                  </dt>
+                  <dd
+                    data-testid="retrieval-status-vector-pending"
+                    title={status.last_vector_error ?? undefined}
+                    className="text-sm text-warning break-words"
+                  >
+                    {t(I18nKey.RETRIEVAL$SETTINGS_VECTOR_PENDING_VALUE, {
+                      count: status.vector_failed_count,
+                    })}
+                  </dd>
+                </div>
+              ) : null}
               <div className="flex flex-col gap-0.5">
                 <dt className="text-xs text-muted">
                   {t(I18nKey.RETRIEVAL$SETTINGS_CHANNELS)}
