@@ -41,15 +41,22 @@ export interface RetrievalResolveResult {
 }
 
 /**
- * Index status plus the build-timeline fields T37 adds to the client type.
+ * Index status plus the build-timeline fields T37 adds to the client type and
+ * the vector-repair fields T07 adds.
  *
- * Temporary bridge: remove once T37 merges these fields into
+ * Temporary bridge: remove once T07 merges these fields into
  * `RetrievalIndexStatus` from `@openhands/typescript-client`.
  */
 export type RetrievalIndexStatusDetailed = RetrievalIndexStatus & {
   first_build?: boolean;
   building_since?: string | null;
   phase?: string | null;
+  /** Files whose vector embedding still needs to be backfilled. */
+  vector_failed_count?: number;
+  /** Embedding retry attempts for the pending files. */
+  vector_retry_attempts?: number;
+  /** Latest embedding failure, for the ops-page tooltip. */
+  last_vector_error?: string | null;
 };
 
 /** Temporary bridge for the `background` flag T37 adds to `ensure`. */

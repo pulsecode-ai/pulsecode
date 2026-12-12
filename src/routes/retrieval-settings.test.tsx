@@ -4,6 +4,30 @@ import type { ReactNode } from "react";
 import type { RetrievalIndexStatusDetailed } from "#/hooks/query/use-retrieval-index-status";
 import RetrievalSettingsScreen from "./retrieval-settings";
 
+/**
+ * Inline translations for keys whose rendered text this suite asserts on;
+ * other keys fall back to the raw key like the global i18n mock.
+ */
+const inlineTranslations = vi.hoisted(() => ({
+  RETRIEVAL$SETTINGS_VECTOR_PENDING_VALUE:
+    "ready ({{count}} files awaiting vector embedding)",
+}));
+
+vi.mock("react-i18next", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-i18next")>()),
+  useTranslation: () => ({
+    t: (key: string, params?: Record<string, string | number>) => {
+      const template = (inlineTranslations as Record<string, string>)[key];
+      if (!template) return key;
+      return params
+        ? template.replace(/{{\s*(\w+)\s*}}/g, (_: string, name: string) =>
+            String(params[name] ?? ""),
+          )
+        : template;
+    },
+  }),
+}));
+
 const mockState = vi.hoisted(() => ({
   status: {
     workspace: "/work/proj",
@@ -23,6 +47,8 @@ const mockState = vi.hoisted(() => ({
     updated_at: "",
     last_error: null,
     head_changed: false,
+    vector_failed_count: 0,
+    last_vector_error: null,
   } as RetrievalIndexStatusDetailed,
   statusLoading: false,
   statusError: false,
@@ -150,7 +176,13 @@ function renderScreen() {
 
 describe("retrieval settings screen", () => {
   beforeEach(() => {
-    mockState.status = { ...mockState.status, state: "absent", phase: null };
+    mockState.status = {
+      ...mockState.status,
+      state: "absent",
+      phase: null,
+      vector_failed_count: 0,
+      last_vector_error: null,
+    };
     mockState.statusLoading = false;
     mockState.statusError = false;
     mockState.resolveData = {
@@ -251,6 +283,33 @@ describe("retrieval settings screen", () => {
     expect(screen.getByTestId("retrieval-status-phase").textContent).not.toBe(
       "",
     );
+  });
+
+  it("warns about files awaiting vector embedding when ready with pending counts", async () => {
+    mockState.status = {
+      ...mockState.status,
+      state: "ready",
+      vector_failed_count: 3,
+      last_vector_error: "embedding endpoint timed out",
+    };
+    renderScreen();
+    selectWorkspace();
+
+    const pending = await screen.findByTestId(
+      "retrieval-status-vector-pending",
+    );
+    expect(pending.textContent).toContain("3");
+    expect(pending.getAttribute("title")).toBe("embedding endpoint timed out");
+  });
+
+  it("hides the vector pending hint when no files are awaiting embedding", async () => {
+    mockState.status = { ...mockState.status, state: "ready" };
+    renderScreen();
+    selectWorkspace();
+
+    expect(
+      screen.queryByTestId("retrieval-status-vector-pending"),
+    ).not.toBeInTheDocument();
   });
 
   it("disables the build button while the index is building", async () => {
