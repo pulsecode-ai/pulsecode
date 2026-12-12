@@ -18,6 +18,8 @@ interface ErrorMessageState {
    */
   errorCode: string | null;
   errorClassification: ErrorClassification | null;
+  /** Correlation id for a true 5xx failure, shown with a copy action. */
+  errorId: string | null;
 }
 
 interface ErrorMessageActions {
@@ -26,6 +28,7 @@ interface ErrorMessageActions {
     type?: ErrorMessageType,
     code?: string | null,
     classification?: ErrorClassification | null,
+    errorId?: string | null,
   ) => void;
   removeErrorMessage: () => void;
   /** Clears the error only when it is a transient connection error. */
@@ -39,6 +42,7 @@ const initialState: ErrorMessageState = {
   errorType: null,
   errorCode: null,
   errorClassification: null,
+  errorId: null,
 };
 
 export const useErrorMessageStore = create<ErrorMessageStore>((set) => ({
@@ -49,12 +53,14 @@ export const useErrorMessageStore = create<ErrorMessageStore>((set) => ({
     type: ErrorMessageType = "conversation",
     code: string | null = null,
     classification: ErrorClassification | null = null,
+    errorId: string | null = null,
   ) =>
     set(() => ({
       errorMessage: message,
       errorType: type,
       errorCode: code,
       errorClassification: classification,
+      errorId,
     })),
 
   removeErrorMessage: () => set(() => ({ ...initialState })),
