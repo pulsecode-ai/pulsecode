@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState, type Key } from "react";
 import { useTranslation } from "react-i18next";
-import { CircleHelp, Database } from "lucide-react";
+import { Check, CircleHelp, Copy, Database } from "lucide-react";
 import { I18nKey } from "#/i18n/declaration";
 import { useDebounce } from "#/hooks/use-debounce";
 import { useLocalWorkspaces } from "#/hooks/query/use-local-workspaces";
@@ -16,6 +16,40 @@ import { BrandButton } from "#/components/features/settings/brand-button";
 import { ErrorMessageBanner } from "#/components/features/chat/error-message-banner";
 import { useErrorMessageStore } from "#/stores/error-message-store";
 import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
+import { describeRetrievalError } from "#/utils/retrieval-error-classification";
+import { copyToClipboard } from "#/utils/copy-to-clipboard";
+
+function ErrorIdRow({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+  const handleCopy = async () => {
+    if (await copyToClipboard(id)) setCopied(true);
+  };
+  return (
+    <div
+      className="flex items-center gap-2 text-xs text-muted"
+      data-testid="retrieval-error-id"
+    >
+      <span>
+        {t(I18nKey.ERROR$RETRIEVAL_ERROR_ID)}:{" "}
+        <code className="font-mono break-all">{id}</code>
+      </span>
+      <button
+        type="button"
+        onClick={handleCopy}
+        aria-label={t(I18nKey.ERROR$RETRIEVAL_ERROR_ID)}
+        data-testid="retrieval-error-id-copy"
+        className="shrink-0 text-muted hover:text-content"
+      >
+        {copied ? (
+          <Check className="size-3.5" aria-hidden />
+        ) : (
+          <Copy className="size-3.5" aria-hidden />
+        )}
+      </button>
+    </div>
+  );
+}
 
 const BUILD_PHASE_I18N_KEYS: Record<string, I18nKey> = {
   enumerating: I18nKey.RETRIEVAL$SETTINGS_PHASE_ENUMERATING,
@@ -131,8 +165,13 @@ function RetrievalSettingsScreen() {
   const { mutate: cancel, isPending: isCancelling } =
     useRetrievalCancel(debouncedWorkspace);
 
-  const { errorMessage, errorCode, errorClassification, removeErrorMessage } =
-    useErrorMessageStore();
+  const {
+    errorMessage,
+    errorCode,
+    errorClassification,
+    errorId,
+    removeErrorMessage,
+  } = useErrorMessageStore();
 
   const isBuilding = status?.state === "building";
   const canEnsure = status?.state === "absent" || status?.state === "stale";
@@ -146,12 +185,7 @@ function RetrievalSettingsScreen() {
     return knownValues.includes(raw) ? t(raw as I18nKey) : raw;
   })();
 
-  const statusErrorText = (() => {
-    if (!isError) return null;
-    const raw = getRetrievalErrorMessage(statusError);
-    const knownValues = Object.values(I18nKey) as string[];
-    return knownValues.includes(raw) ? t(raw as I18nKey) : raw;
-  })();
+  const statusErrorView = isError ? describeRetrievalError(statusError) : null;
 
   const channelEntries = Object.entries(status?.channels ?? {});
   const channelText =
@@ -167,12 +201,15 @@ function RetrievalSettingsScreen() {
       {/* This page renders outside the conversation shell, so it shows the
         same global banner the chat composer uses for request failures. */}
       {errorMessage ? (
-        <ErrorMessageBanner
-          message={errorMessage}
-          code={errorCode}
-          classification={errorClassification}
-          onDismiss={removeErrorMessage}
-        />
+        <div className="flex flex-col gap-1">
+          <ErrorMessageBanner
+            message={errorMessage}
+            code={errorCode}
+            classification={errorClassification}
+            onDismiss={removeErrorMessage}
+          />
+          {errorId ? <ErrorIdRow id={errorId} /> : null}
+        </div>
       ) : null}
 
       <div className="flex flex-col gap-2">
@@ -253,13 +290,20 @@ function RetrievalSettingsScreen() {
           </p>
         ) : isLoading ? (
           <p className="text-sm text-muted">…</p>
-        ) : isError ? (
-          <p
-            className="text-sm text-danger"
+        ) : isError && statusErrorView ? (
+          <div
+            className="flex flex-col gap-1"
             data-testid="retrieval-status-error"
           >
-            {statusErrorText}
-          </p>
+            <ErrorMessageBanner
+              message={statusErrorView.message}
+              code={statusErrorView.code}
+              classification={statusErrorView.classification}
+            />
+            {statusErrorView.errorId ? (
+              <ErrorIdRow id={statusErrorView.errorId} />
+            ) : null}
+          </div>
         ) : status ? (
           <div className="grid gap-3">
             <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { RetrievalIndexStatus } from "@openhands/typescript-client/clients";
 
 import { useErrorMessageStore } from "#/stores/error-message-store";
-import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
+import { describeRetrievalError } from "#/utils/retrieval-error-classification";
 import {
   getRetrievalClient,
   RETRIEVAL_SEARCH_QUERY_KEY,
@@ -169,10 +169,18 @@ export function useRetrievalEnsure(workspace: string) {
         background: true,
       }),
     meta: { disableToast: true },
-    onError: (error) =>
+    onError: (error) => {
+      const view = describeRetrievalError(error);
       useErrorMessageStore
         .getState()
-        .setErrorMessage(getRetrievalErrorMessage(error)),
+        .setErrorMessage(
+          view.message,
+          "conversation",
+          view.code,
+          view.classification,
+          view.errorId,
+        );
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: statusQueryKey(trimmedWorkspace),
@@ -204,10 +212,18 @@ export function useRetrievalRebuild(workspace: string) {
         cancel_if_running: true,
       }),
     meta: { disableToast: true },
-    onError: (error) =>
+    onError: (error) => {
+      const view = describeRetrievalError(error);
       useErrorMessageStore
         .getState()
-        .setErrorMessage(getRetrievalErrorMessage(error)),
+        .setErrorMessage(
+          view.message,
+          "conversation",
+          view.code,
+          view.classification,
+          view.errorId,
+        );
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: statusQueryKey(trimmedWorkspace),
@@ -227,10 +243,18 @@ export function useRetrievalCancel(workspace: string) {
   return useMutation({
     mutationFn: () => getRetrievalClient().cancel(trimmedWorkspace),
     meta: { disableToast: true },
-    onError: (error) =>
+    onError: (error) => {
+      const view = describeRetrievalError(error);
       useErrorMessageStore
         .getState()
-        .setErrorMessage(getRetrievalErrorMessage(error)),
+        .setErrorMessage(
+          view.message,
+          "conversation",
+          view.code,
+          view.classification,
+          view.errorId,
+        );
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: statusQueryKey(trimmedWorkspace),
