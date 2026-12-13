@@ -27449,6 +27449,24 @@
     "ca": "Plegar pensament",
     "id": "Ciutkan pemikiran"
   },
+  "RETRIEVAL_INDEX$BUILDING": {
+    "en": "Index update in progress",
+    "ja": "インデックスを更新中です",
+    "zh-CN": "增量索引更新中",
+    "zh-TW": "增量索引更新中",
+    "ko-KR": "인덱스 업데이트 중",
+    "de": "Index wird aktualisiert",
+    "fr": "Mise à jour de l'index en cours",
+    "es": "Actualizando el índice",
+    "pt": "Atualizando o índice",
+    "it": "Aggiornamento dell'indice in corso",
+    "no": "Oppdaterer indeksen",
+    "ar": "جارٍ تحديث الفهرس",
+    "tr": "İndeks güncelleniyor",
+    "uk": "Триває оновлення індексу",
+    "ca": "S'està actualitzant l'índex",
+    "id": "Memperbarui indeks"
+  },
   "MCP$LIBRARY_TITLE": {
     "en": "Library",
     "ja": "ライブラリ",
