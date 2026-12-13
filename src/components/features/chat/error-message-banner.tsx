@@ -6,6 +6,7 @@ import { copyToClipboard } from "#/utils/copy-to-clipboard";
 import { displayErrorToast } from "#/utils/custom-toast-handlers";
 import { getAcpErrorHeaderKey } from "#/utils/acp-error-codes";
 import { cn } from "#/utils/utils";
+import { ErrorIdRow } from "./error-id-row";
 import type { ErrorClassification } from "@openhands/typescript-client";
 
 interface ErrorMessageBannerProps {
@@ -17,6 +18,8 @@ interface ErrorMessageBannerProps {
   /** Recovery action (e.g. re-authenticate) shown for credential failures. */
   onReauth?: () => void;
   classification?: ErrorClassification | null;
+  /** Server request id (X-Request-ID) shown for non-retryable failures. */
+  errorId?: string | null;
 }
 
 const DEFAULT_MAX_COLLAPSED_CHARS = 220;
@@ -28,6 +31,7 @@ export function ErrorMessageBanner({
   onRetry,
   onReauth,
   classification,
+  errorId,
 }: ErrorMessageBannerProps) {
   const { t, i18n } = useTranslation("openhands");
   const headerKey = getAcpErrorHeaderKey(code);
@@ -136,6 +140,12 @@ export function ErrorMessageBanner({
         >
           {isI18nKey ? <Trans ns="openhands" i18nKey={message} /> : message}
         </div>
+
+        {errorId && !classification?.retryable ? (
+          <div className="mt-1">
+            <ErrorIdRow id={errorId} testId="error-message-banner-error-id" />
+          </div>
+        ) : null}
 
         {onReauth && (
           <button

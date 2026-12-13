@@ -7358,8 +7358,26 @@
     "tr": "Hata kimliği",
     "de": "Fehler-ID",
     "uk": "ID помилки",
-    "ca": "ID d'error",
+    "ca": "ID de'error",
     "id": "ID kesalahan"
+  },
+  "ERROR$REQUEST_ID": {
+    "en": "Request ID",
+    "ja": "リクエスト ID",
+    "zh-CN": "请求 ID",
+    "zh-TW": "請求 ID",
+    "ko-KR": "요청 ID",
+    "no": "Forespørsels-ID",
+    "it": "ID richiesta",
+    "pt": "ID da solicitação",
+    "es": "ID de solicitud",
+    "ar": "معرّف الطلب",
+    "fr": "ID de la requête",
+    "tr": "İstek kimliği",
+    "de": "Anfrage-ID",
+    "uk": "ID запиту",
+    "ca": "ID de la sol·licitud",
+    "id": "ID permintaan"
   },
   "GITHUB$AUTH_SCOPE": {
     "en": "openid email profile",
