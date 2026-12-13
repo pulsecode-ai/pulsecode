@@ -96,6 +96,17 @@ export interface GoalStatus {
   verdict: GoalVerdict | null;
 }
 
+/**
+ * Live status of the incremental retrieval-index build gate (T12), streamed as
+ * the `value` of a ConversationStateUpdateEvent with
+ * `key: "retrieval_index_gate"`: "waiting" while new tool calls are blocked
+ * behind the build, "resumed" once the build finished, failed, or was
+ * cancelled. Framework events only — never shown to the model.
+ */
+export interface RetrievalIndexGateState {
+  state: "waiting" | "resumed";
+}
+
 interface ConversationStateUpdateEventBase extends BaseEvent {
   /**
    * Discriminator field for type guards
@@ -111,12 +122,22 @@ interface ConversationStateUpdateEventBase extends BaseEvent {
    * Unique key for this state update event.
    * Can be "full_state" for full state snapshots or field names for partial updates.
    */
-  key: "full_state" | "execution_status" | "stats" | "goal"; // Extend with other keys as needed
+  key:
+    | "full_state"
+    | "execution_status"
+    | "stats"
+    | "goal"
+    | "retrieval_index_gate"; // Extend with other keys as needed
 
   /**
    * Conversation state updates
    */
-  value: ConversationState | ExecutionStatus | ConversationStats | GoalStatus;
+  value:
+    | ConversationState
+    | ExecutionStatus
+    | ConversationStats
+    | GoalStatus
+    | RetrievalIndexGateState;
 }
 
 // Narrowed interfaces for full state update event
@@ -143,12 +164,19 @@ export interface ConversationStateUpdateEventGoal extends ConversationStateUpdat
   value: GoalStatus;
 }
 
+// Narrowed interface for the incremental index build gate (T12)
+export interface ConversationStateUpdateEventRetrievalIndexGate extends ConversationStateUpdateEventBase {
+  key: "retrieval_index_gate";
+  value: RetrievalIndexGateState;
+}
+
 // Conversation state update event - contains conversation state updates
 export type ConversationStateUpdateEvent =
   | ConversationStateUpdateEventFullState
   | ConversationStateUpdateEventAgentStatus
   | ConversationStateUpdateEventStats
-  | ConversationStateUpdateEventGoal;
+  | ConversationStateUpdateEventGoal
+  | ConversationStateUpdateEventRetrievalIndexGate;
 
 // Server error event - contains error information
 export interface ServerErrorEvent extends BaseEvent {

@@ -9,6 +9,7 @@ import {
   isAgentErrorEvent,
   isConversationStateUpdateEvent,
   isGoalConversationStateUpdateEvent,
+  isRetrievalIndexGateConversationStateUpdateEvent,
   isHookExecutionEvent,
   isACPToolCallEvent,
   isStreamingDeltaEvent,
@@ -117,7 +118,16 @@ export const shouldRenderEvent = (event: OpenHandsEvent) => {
     // conversation; the live (active) banner is shown separately by
     // GoalStatusBanner, and all other state updates (and the in-progress goal
     // events) stay hidden.
-    return isGoalConversationStateUpdateEvent(event) && !event.value.active;
+    if (isGoalConversationStateUpdateEvent(event)) {
+      return !event.value.active;
+    }
+    // The incremental index build gate (T12) shows only while tool calls are
+    // blocked ("waiting"); the "resumed" marker stays hidden — the notice
+    // simply disappears once the build ends.
+    if (isRetrievalIndexGateConversationStateUpdateEvent(event)) {
+      return event.value.state === "waiting";
+    }
+    return false;
   }
 
   // Render action events (with filtering)

@@ -20,6 +20,7 @@ import {
   isStreamingDeltaEvent,
   isConversationStateUpdateEvent,
   isGoalConversationStateUpdateEvent,
+  isRetrievalIndexGateConversationStateUpdateEvent,
   isMessageEvent,
 } from "#/types/agent-server/type-guards";
 import { useConfig } from "#/hooks/query/use-config";
@@ -37,6 +38,7 @@ import { ThoughtEventMessage } from "./event-message-components/thought-event-me
 import { CollapsibleThinking } from "./event-message-components/collapsible-thinking";
 import { HookExecutionEventMessage } from "./event-message-components/hook-execution-event-message";
 import { CorrectiveNudgeMessage } from "./event-message-components/corrective-nudge-message";
+import { RetrievalIndexGateNotice } from "./event-message-components/retrieval-index-gate-notice";
 import {
   createSkillReadyEvent,
   shouldShowSkillReadyEvent,
@@ -197,6 +199,16 @@ function EventMessageComponent({
     isGoalConversationStateUpdateEvent(event)
   ) {
     return <GoalStatusContent status={event.value} eventId={event.id} />;
+  }
+
+  // Incremental index build gate (T12): a non-interactive notice shown in the
+  // thinking area while tool calls are blocked behind the build. Only the
+  // "waiting" state reaches here — should-render-event drops "resumed".
+  if (
+    isConversationStateUpdateEvent(event) &&
+    isRetrievalIndexGateConversationStateUpdateEvent(event)
+  ) {
+    return <RetrievalIndexGateNotice />;
   }
 
   // Agent error events
