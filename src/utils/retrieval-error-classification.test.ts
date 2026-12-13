@@ -45,6 +45,41 @@ describe("describeRetrievalError", () => {
     });
   });
 
+  it("prefers the X-Request-ID header over the body error id", () => {
+    const view = describeRetrievalError(
+      new HttpError(500, "Error", { error_id: "body-id" }, "boom", "req-1"),
+    );
+    expect(view.classification).toMatchObject({
+      kind: "internal",
+      retryable: false,
+    });
+    expect(view.errorId).toBe("req-1");
+  });
+
+  it("hides any id for a retryable failure, header or body", () => {
+    const view = describeRetrievalError(
+      new HttpError(
+        429,
+        "Error",
+        { error_id: "body-id", retryable: true },
+        "slow down",
+        "req-2",
+      ),
+    );
+    expect(view.classification).toMatchObject({
+      kind: "rate_limit",
+      retryable: true,
+    });
+    expect(view.errorId).toBeNull();
+  });
+
+  it("falls back to the body error id when the header is absent", () => {
+    const view = describeRetrievalError(
+      httpError(500, { error_id: "body-id" }),
+    );
+    expect(view.errorId).toBe("body-id");
+  });
+
   it("uses the server detail code for a fixable input error", () => {
     const view = describeRetrievalError(
       httpError(400, { detail: { code: "INVALID_WORKSPACE", message: "x" } }),

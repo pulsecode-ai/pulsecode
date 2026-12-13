@@ -76,10 +76,17 @@ export function describeRetrievalError(error: unknown): RetrievalErrorView {
       : null;
 
   const code = readString(body, "code") ?? readString(detailRecord, "code");
-  const errorId = readString(body, "error_id");
   const retryable =
     body?.retryable === true ||
     (status !== undefined && RETRYABLE_STATUSES.has(status));
+  // The X-Request-ID response header is the authoritative correlation id;
+  // the body `error_id` stays as a fallback for older servers. Retryable
+  // failures (busy/impaired service) never surface an id to the user.
+  const requestId =
+    isHttpError(error) && error.requestId ? error.requestId : null;
+  const errorId = retryable
+    ? null
+    : (requestId ?? readString(body, "error_id"));
 
   let message = getRetrievalErrorMessage(error);
   if (retryable) {

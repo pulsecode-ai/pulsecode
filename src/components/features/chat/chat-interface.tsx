@@ -126,6 +126,7 @@ export function ChatInterface({
     errorType,
     errorCode,
     errorClassification,
+    errorId,
     removeErrorMessage,
     setErrorMessage,
   } = useErrorMessageStore();
@@ -951,6 +952,7 @@ export function ChatInterface({
                 message={errorMessage}
                 code={errorCode}
                 classification={errorClassification}
+                errorId={errorId}
                 onDismiss={removeErrorMessage}
                 onRetry={
                   errorMessage === SERVER_CONNECTION_ERROR_MESSAGE
