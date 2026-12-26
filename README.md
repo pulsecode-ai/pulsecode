@@ -210,6 +210,62 @@ Agent Canvas is part of a multi-repository OpenHands system. Changes should go t
 
 The Agent Server API is implemented by the SDK and consumed through the TypeScript client by Agent Canvas. The automation service decides when work runs and dispatches conversations to the Agent Server/SDK, which decides what runs. See [`AGENTS.md`](./AGENTS.md) for contributor-specific boundaries and the required custom code-review guide.
 
+## 从源码启动（中文指南 / Run from Source）
+
+本仓库（前端 Agent Canvas）需要配合 [`pulsecode-ai/pulsecode-sdk`](https://github.com/pulsecode-ai/pulsecode-sdk) 一起使用。
+默认分支 **`develop`** 是功能主线（含代码索引检索等全部改造），`main` 为基线版本——请拉取 `develop`。
+
+### 1. 环境准备
+
+- [Node.js](https://nodejs.org/) ≥ 24 与 npm
+- [uv](https://docs.astral.sh/uv/)（Python 3.13 依赖管理，`pip install uv` 或官方安装脚本）
+- 一个 LLM 网关 / API Key（在界面「设置 → LLM」里配置）
+- 可选：`SILICONFLOW_API_KEY` 环境变量——启用代码索引的向量通道（嵌入模型 `BAAI/bge-m3`）；没有它只有词法 + 图两路
+- 国内网络建议设置 PyPI 镜像：`UV_DEFAULT_INDEX=https://mirrors.aliyun.com/pypi/simple/`
+
+### 2. 拉取代码（两仓必须并列放在同一个父目录下）
+
+```sh
+mkdir pulsecode && cd pulsecode
+git clone -b develop https://github.com/pulsecode-ai/pulsecode.git
+git clone -b develop https://github.com/pulsecode-ai/pulsecode-sdk.git
+```
+
+### 3. 配置前端 `.env`（该文件不随 git 分发，clone 后需手动创建）
+
+在前端仓根目录 `pulsecode/pulsecode/.env` 写一行（指向本地 SDK 绝对路径）：
+
+```
+OH_AGENT_SERVER_LOCAL_PATH=<绝对路径>/pulsecode/pulsecode-sdk
+```
+
+> 没有这一行会退回 PyPI 发布版 SDK，**没有代码索引检索功能**。
+> 启动日志出现 `Using local (<SDK路径>)` 即证明跑的是本地 SDK。
+
+### 4. 启动
+
+```sh
+cd pulsecode/pulsecode
+npm install
+npm run dev:minimal    # 最小栈：前端 3001 + agent-server 18000
+# 或
+npm run dev            # 完整栈：另加 ingress 8000 + automation 18001
+```
+
+首次启动 uv 会安装 SDK 依赖（数分钟），耐心等待。
+
+### 5. 界面内配置
+
+1. 浏览器访问 `http://127.0.0.1:3001`
+2. 「设置 → LLM」配置你的模型 provider 与 API Key
+3. 添加一个真实项目目录作为工作区（首次会自动构建代码索引）
+
+### 6. 验收信号
+
+- 前端 3001 打开页面正常
+- `curl http://127.0.0.1:18000/alive` 返回 `200`
+- 新建会话后 agent 的工具列表里有 `code_search`，工作区索引状态为 `ready`（三路：lexical / vector / graph）
+
 ## More documentation
 
 - [Documentation index](./docs/README.md)
