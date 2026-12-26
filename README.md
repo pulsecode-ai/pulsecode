@@ -231,18 +231,9 @@ git clone -b develop https://github.com/pulsecode-ai/pulsecode.git
 git clone -b develop https://github.com/pulsecode-ai/pulsecode-sdk.git
 ```
 
-### 3. 配置前端 `.env`（该文件不随 git 分发，clone 后需手动创建）
+启动脚本会**自动发现**并列目录下的 `pulsecode-sdk` 并使用本地改造版（含代码索引检索功能），无需任何配置。若 SDK 不在预期位置，启动会给出明确报错与修复指引；高级用法可用环境变量 `OH_AGENT_SERVER_LOCAL_PATH` 显式指定 SDK 路径，或 `OH_AGENT_SERVER_VERSION` 显式请求 PyPI 发布版（基线对照用，无索引功能）。
 
-在前端仓根目录 `pulsecode/pulsecode/.env` 写一行（指向本地 SDK 绝对路径）：
-
-```
-OH_AGENT_SERVER_LOCAL_PATH=<绝对路径>/pulsecode/pulsecode-sdk
-```
-
-> 没有这一行会退回 PyPI 发布版 SDK，**没有代码索引检索功能**。
-> 启动日志出现 `Using local (<SDK路径>)` 即证明跑的是本地 SDK。
-
-### 4. 启动
+### 3. 启动
 
 ```sh
 cd pulsecode/pulsecode
@@ -254,13 +245,13 @@ npm run dev            # 完整栈：另加 ingress 8000 + automation 18001
 
 首次启动 uv 会安装 SDK 依赖（数分钟），耐心等待。
 
-### 5. 界面内配置
+### 4. 界面内配置
 
 1. 浏览器访问 `http://127.0.0.1:3001`
 2. 「设置 → LLM」配置你的模型 provider 与 API Key
 3. 添加一个真实项目目录作为工作区（首次会自动构建代码索引）
 
-### 6. 验收信号
+### 5. 验收信号
 
 - 前端 3001 打开页面正常
 - `curl http://127.0.0.1:18000/alive` 返回 `200`
