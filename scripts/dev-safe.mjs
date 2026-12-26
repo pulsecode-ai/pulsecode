@@ -31,6 +31,10 @@ import { fileLog, stripAnsi } from "./logger.mjs";
 
 // ── Centralized config (single source of truth for versions, ports, etc.) ───
 const __dev_safe_dirname = path.dirname(fileURLToPath(import.meta.url));
+// Frontend repo root: <clone>/pulsecode — the sibling SDK checkout is expected
+// at <clone>/pulsecode-sdk (standard two-repo clone layout).
+const REPO_ROOT = path.resolve(__dev_safe_dirname, "..");
+const SIBLING_SDK_PATH = path.resolve(REPO_ROOT, "..", "pulsecode-sdk");
 const SHARED_DEFAULTS = JSON.parse(
   readFileSync(
     path.join(__dev_safe_dirname, "..", "config", "defaults.json"),
@@ -480,20 +484,34 @@ export function buildUvxPythonArgs(env = process.env) {
 }
 
 /**
+ * Auto-discover the sibling SDK checkout from the standard two-repo clone
+ * layout. Returns the absolute SDK path when it exists and looks like a real
+ * checkout (has pyproject.toml), otherwise null.
+ */
+export function discoverLocalAgentServerPath() {
+  if (existsSync(path.join(SIBLING_SDK_PATH, "pyproject.toml"))) {
+    return SIBLING_SDK_PATH;
+  }
+  return null;
+}
+
+/**
  * Build the uvx command and arguments for running agent-server.
  *
- * Environment variables (highest precedence first):
- * - OH_AGENT_SERVER_LOCAL_PATH: Absolute path to a software-agent-sdk checkout.
- *   Runs the local checkout via uvx with editable installs of the workspace
+ * Resolution order (highest precedence first):
+ * 1. OH_AGENT_SERVER_LOCAL_PATH: Absolute path to a pulsecode-sdk checkout.
+ *   Runs the local checkout via uv with editable installs of the workspace
  *   packages (openhands-sdk, openhands-tools, openhands-workspace) so source
  *   edits are picked up without a manual reinstall. The agent-server itself
  *   is rebuilt from local source on each invocation (--reinstall).
- * - OH_AGENT_SERVER_GIT_REF: Git commit SHA or branch name
- * - OH_AGENT_SERVER_VERSION: Specific PyPI version (e.g., "1.63.1")
- *
- * If none are set, defaults to the released version specified by
- * DEFAULT_AGENT_SERVER_VERSION. Set OH_AGENT_SERVER_GIT_REF to use a
- * git branch or commit instead.
+ * 2. OH_AGENT_SERVER_GIT_REF: Git commit SHA or branch name
+ * 3. OH_AGENT_SERVER_VERSION: Specific PyPI version (e.g., "1.63.1")
+ * 4. Auto-discovery: the sibling SDK checkout at ../pulsecode-sdk relative to
+ *   this repo root (standard two-repo clone layout). This is the default and
+ *   provides the index-enabled retrieval features.
+ * 5. Otherwise: startup fails with a clear error (the released PyPI build has
+ *   no index features and is never used silently; request it explicitly via
+ *   OH_AGENT_SERVER_VERSION if you really want the baseline build).
  *
  * UV_PYTHON, when set, replaces the default interpreter request (the
  * python.uvxRequest range in config/defaults.json) given to uvx.
@@ -578,22 +596,43 @@ export function buildAgentServerCommand(env = process.env) {
     uvxArgs.push("--with", AGENT_SERVER_POSTHOG_CONSTRAINT);
     uvxArgs.push("agent-server");
     source = `PyPI (${version})`;
+  } else if (discoverLocalAgentServerPath()) {
+    // Auto-discover the sibling SDK checkout from the standard two-repo clone
+    // layout (<clone>/pulsecode + <clone>/pulsecode-sdk). This makes the
+    // local, index-enabled SDK the default with zero configuration; the
+    // released PyPI build has no retrieval/index features and is never used
+    // silently.
+    const discovered = discoverLocalAgentServerPath();
+    validateLocalAgentServerPath(discovered);
+    return {
+      command: "uv",
+      args: [
+        "run",
+        "--frozen",
+        "--no-dev",
+        "--project",
+        discovered,
+        "agent-server",
+        "--import-modules",
+        AGENT_SERVER_IMPORT_MODULES,
+      ],
+      source: `local venv (auto-discovered: ${discovered})`,
+    };
   } else {
-    // Default to released PyPI version
-    // Pin all SDK packages to the same version for consistency
-    uvxArgs.push(
-      "--from",
-      `${DEFAULT_AGENT_SERVER_PACKAGE}==${DEFAULT_AGENT_SERVER_VERSION}`,
-      "--with",
-      `openhands-sdk==${DEFAULT_AGENT_SERVER_VERSION}`,
-      "--with",
-      `openhands-tools==${DEFAULT_AGENT_SERVER_VERSION}`,
-      "--with",
-      `openhands-workspace==${DEFAULT_AGENT_SERVER_VERSION}`,
+    throw new Error(
+      "No agent-server source found.\n" +
+        "Expected the sibling SDK checkout at: " +
+        SIBLING_SDK_PATH +
+        "\n" +
+        "Fix either:\n" +
+        "  1. Clone the SDK next to this repo:\n" +
+        "     git clone -b develop https://github.com/pulsecode-ai/pulsecode-sdk.git " +
+        SIBLING_SDK_PATH +
+        "\n" +
+        "  2. Or explicitly request the released build (no index features):\n" +
+        "     set OH_AGENT_SERVER_VERSION=" +
+        DEFAULT_AGENT_SERVER_VERSION,
     );
-    uvxArgs.push("--with", AGENT_SERVER_POSTHOG_CONSTRAINT);
-    uvxArgs.push("agent-server");
-    source = `PyPI (${DEFAULT_AGENT_SERVER_VERSION}, default)`;
   }
 
   // Everything after the executable name is an agent-server CLI argument.
