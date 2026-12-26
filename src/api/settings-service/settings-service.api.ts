@@ -71,6 +71,12 @@ export interface SettingsApiResponse {
   conversation_settings: Record<string, SettingsValue>;
   llm_api_key_is_set: boolean;
   /**
+   * Whether the code-index embedding API key is configured. Added in
+   * agent-server with retrieval settings injection; older servers omit
+   * the field entirely (treated as unknown).
+   */
+  embedding_api_key_is_set?: boolean;
+  /**
    * Frontend-owned settings the agent does not interpret (currently just
    * `app_preferences`). Added in agent-server 1.27; earlier servers omit
    * the field entirely, in which case the frontend falls back to defaults.
@@ -92,6 +98,11 @@ export interface SettingsApiResponse {
 export interface SettingsUpdateRequest {
   agent_settings_diff?: Record<string, SettingsValue>;
   conversation_settings_diff?: Record<string, SettingsValue>;
+  /**
+   * Embedding API key for the code-index vector channel. Persisted
+   * encrypted server-side; an empty string clears the stored key.
+   */
+  embedding_api_key?: string | null;
   misc_settings_diff?: MiscSettings;
   // Permit additional keys so this stays assignable to the underlying
   // typescript-client SDK type, which uses `[key: string]: unknown` for
@@ -712,6 +723,43 @@ class SettingsService {
    * the redacted GET (the cloud restores their secrets by key); redacted
    * values are never used as input for the patched entry.
    */
+  /**
+   * Save the code-index embedding API key (local backends only). An empty
+   * or null key clears the stored one. Returns false on cloud backends,
+   * where retrieval settings are not configurable.
+   */
+  static async saveEmbeddingApiKey(key: string | null): Promise<boolean> {
+    if (getActiveBackend().backend.kind === "cloud") {
+      return false;
+    }
+    await withRetry(() =>
+      new SettingsClient(getAgentServerClientOptions()).updateSettings({
+        embedding_api_key: key,
+      } as SettingsUpdateRequest),
+    );
+    clearCache();
+    return true;
+  }
+
+  /**
+   * Whether the code-index embedding API key is configured. Tri-state:
+   * `true` / `false` when the server reports it, `null` when unknown
+   * (cloud backend or an older agent-server without the field).
+   */
+  static async getEmbeddingKeyIsSet(): Promise<boolean | null> {
+    if (getActiveBackend().backend.kind === "cloud") {
+      return null;
+    }
+    try {
+      const response = await withRetry(() =>
+        new SettingsClient(getAgentServerClientOptions()).getSettings(),
+      );
+      return response.embedding_api_key_is_set ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   static async patchMcpConfig(patch: MCPConfigPatch): Promise<boolean> {
     if (getActiveBackend().backend.kind === "cloud") {
       const mcpConfig = await buildCloudMcpConfigPayload(patch);

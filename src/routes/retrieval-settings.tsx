@@ -1,4 +1,11 @@
-import { useCallback, useMemo, useRef, useState, type Key } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Key,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { CircleHelp, Database } from "lucide-react";
 import { I18nKey } from "#/i18n/declaration";
@@ -17,6 +24,7 @@ import { ErrorMessageBanner } from "#/components/features/chat/error-message-ban
 import { useErrorMessageStore } from "#/stores/error-message-store";
 import { getRetrievalErrorMessage } from "#/utils/retrieval-error-message";
 import { describeRetrievalError } from "#/utils/retrieval-error-classification";
+import SettingsService from "#/api/settings-service/settings-service.api";
 
 const BUILD_PHASE_I18N_KEYS: Record<string, I18nKey> = {
   enumerating: I18nKey.RETRIEVAL$SETTINGS_PHASE_ENUMERATING,
@@ -144,6 +152,47 @@ function RetrievalSettingsScreen() {
   const canEnsure = status?.state === "absent" || status?.state === "stale";
   const resolveMissing = resolveQuery.data?.exists === false;
   const isResolveError = resolveQuery.isError;
+
+  const [embeddingKeyIsSet, setEmbeddingKeyIsSet] = useState<boolean | null>(
+    null,
+  );
+  const [embeddingKeyValue, setEmbeddingKeyValue] = useState("");
+  const [isSavingEmbeddingKey, setIsSavingEmbeddingKey] = useState(false);
+  const [embeddingSaveFeedback, setEmbeddingSaveFeedback] = useState<{
+    ok: boolean;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    SettingsService.getEmbeddingKeyIsSet().then((value) => {
+      if (!cancelled) setEmbeddingKeyIsSet(value);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSaveEmbeddingKey = useCallback(async () => {
+    setIsSavingEmbeddingKey(true);
+    setEmbeddingSaveFeedback(null);
+    try {
+      const trimmed = embeddingKeyValue.trim();
+      const saved = await SettingsService.saveEmbeddingApiKey(
+        trimmed.length > 0 ? trimmed : null,
+      );
+      if (saved) {
+        setEmbeddingKeyIsSet(trimmed.length > 0);
+        setEmbeddingKeyValue("");
+        setEmbeddingSaveFeedback({ ok: true });
+      } else {
+        setEmbeddingSaveFeedback({ ok: false });
+      }
+    } catch {
+      setEmbeddingSaveFeedback({ ok: false });
+    } finally {
+      setIsSavingEmbeddingKey(false);
+    }
+  }, [embeddingKeyValue]);
 
   const resolveErrorText = (() => {
     if (!isResolveError) return null;
@@ -428,6 +477,74 @@ function RetrievalSettingsScreen() {
             </div>
           </div>
         ) : null}
+      </section>
+
+      <section
+        className="rounded-md border border-border bg-surface-raised p-4"
+        data-testid="retrieval-embedding-section"
+      >
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="retrieval-embedding-key"
+              className="text-sm text-content"
+            >
+              {t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_LABEL)}
+            </label>
+            <span
+              data-testid="retrieval-embedding-state"
+              className={
+                embeddingKeyIsSet === false
+                  ? "text-xs text-warning break-words"
+                  : "text-xs text-muted"
+              }
+            >
+              {embeddingKeyIsSet === null
+                ? t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_STATE_UNKNOWN)
+                : embeddingKeyIsSet
+                  ? t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_STATE_SET)
+                  : t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_STATE_UNSET)}
+            </span>
+          </div>
+          <input
+            id="retrieval-embedding-key"
+            data-testid="retrieval-embedding-input"
+            type="password"
+            autoComplete="off"
+            value={embeddingKeyValue}
+            onChange={(event) => setEmbeddingKeyValue(event.target.value)}
+            placeholder={t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_PLACEHOLDER)}
+            className="w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-content placeholder:text-muted"
+          />
+          <div className="flex items-center gap-3">
+            <BrandButton
+              testId="retrieval-embedding-save"
+              type="button"
+              variant="secondary"
+              isDisabled={isSavingEmbeddingKey}
+              aria-busy={isSavingEmbeddingKey}
+              onClick={handleSaveEmbeddingKey}
+            >
+              {isSavingEmbeddingKey
+                ? t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_SAVING)
+                : t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_SAVE)}
+            </BrandButton>
+            {embeddingSaveFeedback ? (
+              <span
+                data-testid="retrieval-embedding-feedback"
+                className={
+                  embeddingSaveFeedback.ok
+                    ? "text-xs text-success"
+                    : "text-xs text-danger"
+                }
+              >
+                {embeddingSaveFeedback.ok
+                  ? t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_SAVED)
+                  : t(I18nKey.RETRIEVAL$SETTINGS_EMBEDDING_SAVE_FAILED)}
+              </span>
+            ) : null}
+          </div>
+        </div>
       </section>
     </div>
   );
