@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import SettingsService from "#/api/settings-service/settings-service.api";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import type { RetrievalIndexStatusDetailed } from "#/hooks/query/use-retrieval-index-status";
@@ -11,6 +12,13 @@ import RetrievalSettingsScreen from "./retrieval-settings";
 const inlineTranslations = vi.hoisted(() => ({
   RETRIEVAL$SETTINGS_VECTOR_PENDING_VALUE:
     "ready ({{count}} files awaiting vector embedding)",
+}));
+
+vi.mock("#/api/settings-service/settings-service.api", () => ({
+  default: {
+    getEmbeddingKeyIsSet: vi.fn().mockResolvedValue(false),
+    saveEmbeddingApiKey: vi.fn().mockResolvedValue(true),
+  },
 }));
 
 vi.mock("react-i18next", async (importOriginal) => ({
@@ -337,6 +345,68 @@ describe("retrieval settings screen", () => {
 
     await waitFor(() =>
       expect(screen.getByTestId("retrieval-ensure-button")).toBeDisabled(),
+    );
+  });
+
+  it("shows the embedding key as unconfigured by default and saves a new key", async () => {
+    vi.mocked(SettingsService.getEmbeddingKeyIsSet).mockResolvedValue(false);
+    vi.mocked(SettingsService.saveEmbeddingApiKey).mockResolvedValue(true);
+    renderScreen();
+
+    await waitFor(() =>
+      expect(screen.getByTestId("retrieval-embedding-state")).toHaveTextContent(
+        "RETRIEVAL$SETTINGS_EMBEDDING_STATE_UNSET",
+      ),
+    );
+
+    fireEvent.change(screen.getByTestId("retrieval-embedding-input"), {
+      target: { value: "sk-embedding-test" },
+    });
+    fireEvent.click(screen.getByTestId("retrieval-embedding-save"));
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("retrieval-embedding-feedback"),
+      ).toHaveTextContent("RETRIEVAL$SETTINGS_EMBEDDING_SAVED"),
+    );
+    expect(SettingsService.saveEmbeddingApiKey).toHaveBeenCalledWith(
+      "sk-embedding-test",
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("retrieval-embedding-state")).toHaveTextContent(
+        "RETRIEVAL$SETTINGS_EMBEDDING_STATE_SET",
+      ),
+    );
+  });
+
+  it("shows a failure hint when saving the embedding key fails", async () => {
+    vi.mocked(SettingsService.getEmbeddingKeyIsSet).mockResolvedValue(false);
+    vi.mocked(SettingsService.saveEmbeddingApiKey).mockResolvedValue(false);
+    renderScreen();
+    await waitFor(() =>
+      expect(screen.getByTestId("retrieval-embedding-state")).toHaveTextContent(
+        "RETRIEVAL$SETTINGS_EMBEDDING_STATE_UNSET",
+      ),
+    );
+
+    fireEvent.change(screen.getByTestId("retrieval-embedding-input"), {
+      target: { value: "sk-embedding-test" },
+    });
+    fireEvent.click(screen.getByTestId("retrieval-embedding-save"));
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId("retrieval-embedding-feedback"),
+      ).toHaveTextContent("RETRIEVAL$SETTINGS_EMBEDDING_SAVE_FAILED"),
+    );
+  });
+
+  it("keeps the embedding state unknown when the server omits the flag", () => {
+    vi.mocked(SettingsService.getEmbeddingKeyIsSet).mockResolvedValue(null);
+    renderScreen();
+
+    expect(screen.getByTestId("retrieval-embedding-state")).toHaveTextContent(
+      "RETRIEVAL$SETTINGS_EMBEDDING_STATE_UNKNOWN",
     );
   });
 });
