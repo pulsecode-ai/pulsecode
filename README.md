@@ -220,7 +220,7 @@ The Agent Server API is implemented by the SDK and consumed through the TypeScri
 - [Node.js](https://nodejs.org/) ≥ 24 与 npm
 - [uv](https://docs.astral.sh/uv/)（Python 3.13 依赖管理，`pip install uv` 或官方安装脚本）
 - 一个 LLM 网关 / API Key（在界面「设置 → LLM」里配置）
-- 可选：`SILICONFLOW_API_KEY` 环境变量——启用代码索引的向量通道（嵌入模型 `BAAI/bge-m3`）；没有它只有词法 + 图两路
+- 一个嵌入 API Key（SiliconFlow，启用代码索引的向量通道，嵌入模型 `BAAI/bge-m3`）——在界面「设置 → 检索」里填写即可，**无需任何环境变量**；不填时词法 + 图两路仍可用
 - 国内网络建议设置 PyPI 镜像：`UV_DEFAULT_INDEX=https://mirrors.aliyun.com/pypi/simple/`
 
 ### 2. 拉取代码（两仓必须并列放在同一个父目录下）
